@@ -25,8 +25,14 @@ def lens(f):
     """centre of the lens on the viewer's right, read from the object-id render"""
     i = load('s1', f)['id']; y, x = np.nonzero(i == 46); x, y = x / 1.5, y / 1.5; k = x > (x.min() + x.max()) / 2; return float(x[k].mean()), float(y[k].mean())
 def horizon(shot, f, x):
-    """screen row where the water starts under the sun"""
-    i = load(shot, f)['id']; h, w = i.shape; col = i[:, int(np.clip(x / W * w, 0, w - 1))]; y = np.nonzero(col == 232)[0]; return float(y.min()) * H / h
+    """screen row where the water starts under the sun: a line fitted to every spot where the water touches the sun"""
+    i = load(shot, f)['id']; h, w = i.shape; P = []
+    for cx in np.linspace(x - 330, x + 330, 111):
+        k = int(cx / W * w)
+        if 0 <= k < w:
+            y = np.nonzero(i[:, k] == 232)[0]
+            if len(y) and y[0] > 6 and i[y[0] - 5, k] in (240, 241): P.append((cx, y[0] * H / h))
+    P = np.array(P); q = np.polyfit(*P.T, 1); r = np.abs(np.polyval(q, P[:, 0]) - P[:, 1]); P = P[r <= 2 * np.median(r) + 1]; return float(np.polyval(np.polyfit(*P.T, 1), x))
 def flare(c, pop, x, y, a=1., hue='#ff8a3c', core='#fff0c8', L=560., keep=.88):
     """anamorphic lens streak + glow, kept behind the hero"""
     dx, dy = np.abs(XX - x), YY - y; r = np.hypot(dx, dy * 1.6); st = .80 * np.exp(-(dy / 7.) ** 2) * np.exp(-(dx / L) ** 1.2) + .50 * np.exp(-(dy / 26.) ** 2) * np.exp(-(dx / (L * 1.15)) ** 1.4); gl = .62 * np.exp(-(r / 230.) ** 1.25)
@@ -65,7 +71,7 @@ def style(shot, f, kind):
     if kind == 3:                                                                             # raw inks on paper
         o = np.ones((H, W, 3), f4) * hx('#fbf0d6') * (1 + (PAPER - .5) * .14)[..., None]; bk = ss(cv2.GaussianBlur((c @ LUM).astype(f4), (0, 0), 2.), .17, .10) * (1 - q['sky'] * .85); hd = q['m'].get('head', [0, 0, 1]); bo = (f // 2 % 3) * 2.6; hv = ss(l, .42, .12) * .55; h_ = hatch(hv, 9, 40, off=(-hd[0] + bo, -hd[1])) * (hero > .5) + hatch(hv, 9, 40, off=(bo, 0.)) * (hero <= .5); o = mixc(o, hx('#1a0d22'), np.clip(np.maximum(ink * 1.25, np.maximum(bk * .96, h_ * .75)), 0, 1)); g_ = cv2.resize((load(shot, f)['id'] == 46).astype(f4), (W, H), interpolation=cv2.INTER_AREA); hal = cv2.GaussianBlur(g_, (0, 0), 34) * (1 - g_); o = mixc(o, hx('#ffb52e'), np.clip(hal * .55, 0, 1)); return mixc(o, np.clip(c * 1.08, 0, 1), g_), pop, q['m']
     if kind == 0:                                                                             # brush and ink on gold paper
-        o = np.ones((H, W, 3), f4) * hx('#ffcf52') * (1 + (PAPER - .5) * .10)[..., None]; d = np.clip(hatch(ss(l, .60, .10) * .92, 9, 40) + dots(ss(l, .40, .0) * .8, 10, 15), 0, 1) * (1 - q['sun']); o = mixc(o, hx('#fff6dc'), q['sun'] * .9); o = mixc(o, hx('#1a0d22'), np.clip(d, 0, 1) * .95); o = mixc(o, hx('#d8402a'), hero * ss(l, .10, .5) * .6); lead = q['sun'] * (l < .25); return mixc(o, hx('#1a0d22'), np.clip(ink * 1.2 + lead, 0, 1)), pop, q['m']
+        o = np.ones((H, W, 3), f4) * hx('#ffcf52') * (1 + (PAPER - .5) * .10)[..., None]; d = np.clip(hatch(ss(l, .60, .10) * .92, 9, 40) + dots(ss(l, .40, .0) * .8, 10, 15), 0, 1) * (1 - q['sun']); o = mixc(o, hx('#fff6dc'), q['sun'] * .9); o = mixc(o, hx('#1a0d22'), np.clip(d, 0, 1) * .95); o = mixc(o, hx('#d8402a'), hero * ss(l, .10, .5) * .6); lead = q['sun'] * np.clip(np.maximum(l < .25, cv2.dilate(np.abs(cv2.Laplacian(l, cv2.CV_32F, ksize=3)), np.ones((3, 3), 'u1')) * 3.2 - .16), 0, 1); return mixc(o, hx('#1a0d22'), np.clip(ink * 1.2 + lead, 0, 1)), pop, q['m']
     if kind == 1:                                                                             # two-colour riso print, badly registered
         o = np.ones((H, W, 3), f4) * hx('#fbeccb'); a = dots(1 - ss(l, .05, .95) * 1.05, 11, 15); b = dots(np.clip(1.05 - c[..., 0], 0, 1), 11, 75, off=(16., -9.)); o = o * (1 - a[..., None] * (1 - hx('#ff5a3c'))); o = o * (1 - b[..., None] * (1 - hx('#2b3fb8'))); return mixc(o, hx('#1b1a6a'), np.roll(ink, (-7, 11), (0, 1))), pop, q['m']
     o = np.ones((H, W, 3), f4) * hx('#0b0730') * (1 + .8 * ss(YY, H, 0))[..., None]; g = cv2.GaussianBlur(ink.astype(f4), (0, 0), 7); nl = np.where(hero[..., None] > .4, hx('#ffd23f'), np.where((q['sun'] + q['sky'])[..., None] > .5, hx('#ff4f8a'), hx('#35d6ff'))); e = np.clip(np.abs(cv2.Laplacian(l, cv2.CV_32F, ksize=3)) * 1.6, 0, 1) * q['sun']; o = o + nl * (np.clip(ink + e, 0, 1) * 1.15 + g * 1.0)[..., None]; return np.clip(o, 0, 1), pop, q['m']        # neon outline
@@ -79,6 +85,21 @@ PX = {'p1': [(30, 30), (812, 30), (706, 520), (30, 492)], 'p2': [(840, 30), (189
 PV = {'p1': (.54, 500, 280, 900, 560), 'p2': (.62, 1312, 262, 960, 560), 'p3': (.70, 629, 742, 960, 560), 'p4': (.54, 1490, 780, None, None)}
 def rgba(im, al=None):
     al = np.ones((H, W), f4) if al is None else al; return skia.Image.fromarray(np.dstack([np.clip(im * al[..., None], 0, 1) * 255 + .5, al * 255]).astype('u1').copy())
+def sketch(n):
+    """gold line art of a panel's first frame, shown until its beat arrives"""
+    f0 = PT[n] if os.path.exists(f'out/{n}/{PT[n]:04d}.json') else 184; s = 'p3e' if n == 'p3' and os.path.exists('out/p3e/0168.json') else n; p = f'cf/sketch_{s}_{f0}'
+    if not os.path.exists(p + '.json'):
+        c, _, q = comic(s, f0, kick=1., parts=True); l = cv2.GaussianBlur((c @ LUM).astype(f4), (0, 0), 1.2); ed = cv2.dilate(np.abs(cv2.Laplacian(l, cv2.CV_32F, ksize=3)), np.ones((3, 3), 'u1')); a = np.maximum.reduce([np.clip(np.maximum.reduce([q['lo'], q['li'], q['le']]) * 1.15, 0, 1), np.clip(ed * 3.2 - .16, 0, 1) * q['sun'], hatch(ss(l, .36, .10) * .55, 9, 40) * .42 * (1 - np.clip(q['sky'] + q['sun'], 0, 1))]); u = f'{p}.{os.getpid()}'; cv2.imwrite(u + '.png', (a * 255 + .5).astype('u1')); json.dump(q['m'], open(u + '.json', 'w')); [os.replace(u + x, p + x) for x in ('.png', '.json')]
+    if n not in _S: _S[n] = (cv2.imread(p + '.png', 0).astype(f4) / 255, json.load(open(p + '.json')))
+    return _S[n]
+_S = {}
+def rhythm(c, f):
+    """the word bounces with the spectrum; when the last panel opens, its letters hop and drop off the page one by one"""
+    t = f - 168; X = 452
+    for k, ch in enumerate('RHYTHM'):
+        p, w, h = fx.textpath(ch, 'jost-900', 238); v = float(BANDS[min(f, 239)][[0, 2, 4, 5, 7, 9][k]]); a = t - k * .45; d = max(0., f - 182.4 - k * .38)
+        if a >= 0: c.save(); c.translate(X + w / 2, 1006 - 44 * d + 23 * d * d); c.rotate((-2.4, 3., -1.8, 2.6, -3.2, 2.)[k] * d); c.scale(1, .72 + .60 * v); fx.big(c, ch, 0, -h / 2, 238, 0, a, 0, skew=0, depth=.085); c.restore()
+        X += w + 42
 def page(f):
     """comic page: one panel per beat"""
     L = fx.Layer(); c = L.c; sm = skia.SamplingOptions(skia.CubicResampler.Mitchell()); g = (f - 144) / 48.; sc = 1 + .030 * g; sx, sy, sr = (0, 0, 0)
@@ -86,24 +107,21 @@ def page(f):
     c.translate(W / 2 + sx, H / 2 + sy); c.rotate(sr); c.scale(sc, sc); c.translate(-W / 2, -H / 2)
     for n, q in PX.items():
         t = f - PT[n]; path = fx.poly(q); m = np.mean(q, 0)
-        if t < 0: c.drawPath(path, fx.P('#c98a2c', .55, 2.5)); [c.drawLine(*map(float, (*q[a], *q[b])), fx.P('#c98a2c', .22, 1.5)) for a, b in ((0, 2), (1, 3))]; continue
+        if t < 0:
+            a, mt = sketch(n); S, px, py, fx_, fy_ = PV[n]; foc = (mt['sun'][0], mt['sun'][1]) if fx_ is None else (fx_, fy_); jx, jy = np.random.default_rng(f // 2 * 5 + len(n)).uniform(-1.3, 1.3, 2); al = .42 + .40 * (1 + t / 36.) + (.18 if t > -3 else 0)
+            c.save(); c.clipPath(path, skia.ClipOp.kIntersect, True); c.translate(px + float(jx), py + float(jy)); c.scale(S, S); c.translate(-float(foc[0]), -float(foc[1])); c.drawImage(rgba(np.ones((H, W, 3), f4) * hx('#f0b440'), np.clip(a * (1.75 if n == 'p2' else 1.), 0, 1) * min(al, 1.)), 0, 0, sm); c.restore(); c.drawPath(path, fx.P('#e0a23a', .85, 3)); continue
         im, pop, mt = src(n, f); s = [1.34, 1.10, .975, 1.008, 1.][min(t, 4)]; S, px, py, fx_, fy_ = PV[n]; foc = (mt['sun'][0], mt['sun'][1]) if fx_ is None else (fx_, fy_); fl = (.62, .26, .08)[t] if t < 3 else 0.; im = im + (hx('#fff3c4') - im) * fl
         c.save(); c.translate(float(m[0]), float(m[1])); c.rotate([-3, 1.2, -.4, 0, 0][min(t, 4)]); c.scale(s, s); c.translate(-float(m[0]), -float(m[1])); c.save(); c.clipPath(path, skia.ClipOp.kIntersect, True); c.translate(px, py); c.scale(S, S); c.translate(-float(foc[0]), -float(foc[1])); c.drawImage(rgba(im), 0, 0, sm); c.restore(); c.drawPath(path, fx.P('#f0b63c', 1, 5)); c.drawPath(path, fx.P(fx.INK, 1, 1.5))
         if n == 'p3': c.save(); c.clipRect(skia.Rect.MakeLTRB(0, 300, 1200, 1050)); c.translate(px, py); c.scale(S, S); c.translate(-float(foc[0]), -float(foc[1])); c.drawImage(rgba(im, pop), 0, 0, sm); c.restore()
         if n == 'p1' and t % 12 < 9: cu = mt['cupL']; X, Y = px + (cu[0] - foc[0]) * S, py + (cu[1] - foc[1]) * S; c.save(); c.clipPath(path, skia.ClipOp.kIntersect, True); [pulse(L, (X, Y), f, R=58, side=sd) for sd in (0, 180)]; c.restore()
         c.restore()
     fx.box(c, 'FEEL', 200, 122, 96, -5, f - 150, K[f], seed=11); fx.box(c, 'THE', 132, 240, 64, 3, f - 161, K[f], seed=12, style='ink')
-    if f >= 168:
-        t = f - 168; X = 452; 
-        for k, ch in enumerate('RHYTHM'):
-            p, w, h = fx.textpath(ch, 'jost-900', 238); v = float(BANDS[min(f, 239)][[0, 2, 4, 5, 7, 9][k]]); a = t - k * .45
-            if a >= 0: c.save(); c.translate(X + w / 2, 1006); c.scale(1, .72 + .60 * v); fx.big(c, ch, 0, -h / 2, 238, 0, a, 0, skew=0, depth=.085); c.restore()
-            X += w + 42
+    if 168 <= f < 182: rhythm(c, f)
     o = L.over(BLK.copy())
     if f >= 182:                                                                              # the sun panel opens up and becomes the finale
         e = min(1., max(0., (f - 183) / 8.4)) ** 2.1; m4, (i6, _, m6) = src('p4', f)[2], src('s6', 192); k = ez(e * 1.25); o = o * (1 - k) + BLK * k; L = fx.Layer(); c = L.c; T = lambda q: (np.array(q) - (W / 2, H / 2)) * sc + (W / 2 + sx, H / 2 + sy); q = np.array([T(p) for p in PX['p4']]); q = q + (np.array([(-12, 138), (W + 12, 138), (W + 12, H - 138), (-12, H - 138)]) - q) * e; r0 = m4['sunRpx'] * PV['p4'][0] * sc; s0 = T(PV['p4'][1:3]); r = r0 * (m6['sunRpx'] / r0) ** e; sp = s0 + (np.array(m6['sun'][:2]) - s0) * e; path = fx.poly(q); c.save(); c.clipPath(path, skia.ClipOp.kIntersect, True)
         for im, mm, al in ((src('p4', f)[0], m4, 1.), (i6, m6, (.45, .85)[f - 182] if f < 184 else 1.)): z = r / mm['sunRpx']; pt = skia.Paint(AntiAlias=True, Alphaf=al); c.save(); c.translate(*map(float, sp)); c.scale(z, z); c.translate(-mm['sun'][0], -mm['sun'][1]); c.drawImage(rgba(im), 0, 0, sm, pt); c.restore()
-        c.restore(); c.drawPath(path, fx.P('#f0b63c', 1 - e, 5)); c.drawPath(path, fx.P(fx.INK, 1 - e, 1.5)); o = L.over(o)
+        c.restore(); c.drawPath(path, fx.P('#f0b63c', 1 - e, 5)); c.drawPath(path, fx.P(fx.INK, 1 - e, 1.5)); c.translate(W / 2 + sx, H / 2 + sy); c.rotate(sr); c.scale(sc, sc); c.translate(-W / 2, -H / 2); rhythm(c, f); o = L.over(o)
     return o
 def final(f):
     k = float(K[f]); L = fx.Layer(); Lb = fx.Layer(); bars = (0, 138, W, H - 138)

@@ -2,7 +2,7 @@
 
 A comic-book 3D animation for "Golden Hour" (OMAR, pop house anthem). The world is built from the cover art: the stained-glass sun, the hillside town and the water. Every cut, step and word lands on the 120 BPM beat.
 
-`golden_hour_demo_10s.mp4` is the 10-second demo (1920×1080, 24 fps).
+The steps below build the 10-second demo (1920×1080, 24 fps) as `demo.mp4`. The video itself is not stored here.
 
 ## How it works
 1. **3D**: `shots.py` stages 12 shots in Blender. `render_shot.py` renders each frame twice: once for colour and light, once for depth, shape and object data.
@@ -11,6 +11,7 @@ A comic-book 3D animation for "Golden Hour" (OMAR, pop house anthem). The world 
 
 ## Files
 - `shots.py`: every shot, camera move and beat. `moves.py` holds the poses, run cycle and dance.
+- `stage.py`: the dance panel without the hero, for the comic page's gold line art
 - `hero_build.py`, `hero_rt.py`, `rig.py`, `poser.py`, `garment.py`: the hero, an original character
 - `world.py`, `dress.py`: the sun, town, sea, sky and rooftop props
 - `comic.py`: the comic-book finish
@@ -31,6 +32,7 @@ $BLENDER_PY refl.py                         # sun reflection for the glasses
 ./final.sh                                  # all 3D frames -> out/   (about an hour on 4 CPU cores)
 ./finish.sh                                 # finished frames -> frames/, then demo.mp4 with song.wav
 python3 qa.py demo.mp4                      # checks length, colour, flicker and kick timing
+CRF=20 ./mux.sh frames demo_phone.mp4       # a lighter copy for phones
 ```
 `$BLENDER_PY animatic.py -f 120,132 s4b 1` renders quick low-quality previews of chosen frames.
 
