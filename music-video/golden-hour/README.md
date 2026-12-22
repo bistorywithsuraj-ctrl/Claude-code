@@ -1,0 +1,38 @@
+# Golden Hour: 3D music video
+
+A comic-book 3D animation for "Golden Hour" (OMAR, pop house anthem). The world is built from the cover art: the stained-glass sun, the hillside town and the water. Every cut, step and word lands on the 120 BPM beat.
+
+`golden_hour_demo_10s.mp4` is the 10-second demo (1920×1080, 24 fps).
+
+## How it works
+1. **3D**: `shots.py` stages 12 shots in Blender. `render_shot.py` renders each frame twice: once for colour and light, once for depth, shape and object data.
+2. **Comic finish**: `comic.py` draws the ink lines, half-tone dots, print offset, light shafts and glow from that data.
+3. **Edit**: `edit.py` adds the cinema bars, pop-outs, lyric boxes, comic page and title, then `mux.sh` joins the frames with the song.
+
+## Files
+- `shots.py`: every shot, camera move and beat. `moves.py` holds the poses, run cycle and dance.
+- `hero_build.py`, `hero_rt.py`, `rig.py`, `poser.py`, `garment.py`: the hero, an original character
+- `world.py`, `dress.py`: the sun, town, sea, sky and rooftop props
+- `comic.py`: the comic-book finish
+- `fx.py`, `edit.py`: lettering, bursts, panels and the final cut
+- `audio.py`, `aud.npz`: loudness and beat data taken from the song
+- `cover.jpg`: the single's cover art
+
+The song itself is **not included**. The demo uses the official 30-second preview. For the full video, use the original MP3 or WAV.
+
+## Render it again
+Needs `ffmpeg` and Python 3.13 with these packages:
+```bash
+pip install bpy==5.3.1 numpy scipy OpenEXR opencv-python-headless skia-python
+export BLENDER_PY=python3.13
+$BLENDER_PY hero_build.py                   # builds hero.pkl
+$BLENDER_PY refl.py                         # sun reflection for the glasses
+./final.sh                                  # all 3D frames -> out/   (about an hour on 4 CPU cores)
+python3 edit.py frames 0:240                # finished frames -> frames/
+./mux.sh frames demo.mp4 song.wav 8.08414   # adds the song, starting at that second
+```
+`$BLENDER_PY animatic.py -f 120,132 s4b 1` renders quick low-quality previews of chosen frames.
+
+## Credits
+- Body base mesh: Blender Human Base Meshes bundle (CC0), reshaped, dressed and rigged here
+- Lettering: Jost, SIL Open Font License (`fonts/Jost-LICENSE.txt`)
