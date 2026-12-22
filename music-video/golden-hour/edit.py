@@ -26,7 +26,7 @@ def lens(f):
     i = load('s1', f)['id']; y, x = np.nonzero(i == 46); x, y = x / 1.5, y / 1.5; k = x > (x.min() + x.max()) / 2; return float(x[k].mean()), float(y[k].mean())
 def horizon(shot, f, x):
     """screen row where the water starts under the sun"""
-    i = load(shot, f)['id']; h, w = i.shape; col = i[:, int(np.clip(x / W * w, 0, w - 1))]; sea = np.bincount(i[int(h * .72):int(h * .86), int(w * .60):].ravel()).argmax(); y = np.nonzero(col == sea)[0]; return float(y.min()) * H / h
+    i = load(shot, f)['id']; h, w = i.shape; col = i[:, int(np.clip(x / W * w, 0, w - 1))]; y = np.nonzero(col == 232)[0]; return float(y.min()) * H / h
 def flare(c, pop, x, y, a=1., hue='#ff8a3c', core='#fff0c8', L=560., keep=.88):
     """anamorphic lens streak + glow, kept behind the hero"""
     dx, dy = np.abs(XX - x), YY - y; r = np.hypot(dx, dy * 1.6); st = .80 * np.exp(-(dy / 7.) ** 2) * np.exp(-(dx / L) ** 1.2) + .50 * np.exp(-(dy / 26.) ** 2) * np.exp(-(dx / (L * 1.15)) ** 1.4); gl = .62 * np.exp(-(r / 230.) ** 1.25)
@@ -63,7 +63,7 @@ def pulse(L, cup, f, every=12, R=70, n=3, side=0, mask=None):
 def style(shot, f, kind):
     c, pop, q = comic(shot, f, kick=1.2, parts=True); hero, S = q['hero'], q['S']; ink = np.clip(np.maximum.reduce([q['lo'], q['li'], q['le']]), 0, 1); l = cv2.GaussianBlur((c @ LUM).astype(f4), (0, 0), 1.2)
     if kind == 3:                                                                             # raw inks on paper
-        o = np.ones((H, W, 3), f4) * hx('#fbf0d6') * (1 + (PAPER - .5) * .14)[..., None]; bk = ss(cv2.GaussianBlur((c @ LUM).astype(f4), (0, 0), 2.), .17, .10) * (1 - q['sky'] * .85); h_ = hatch(ss(l, .42, .12) * .55, 9, 40); return mixc(o, hx('#1a0d22'), np.clip(np.maximum(ink * 1.25, np.maximum(bk * .96, h_ * .75)), 0, 1)), pop, q['m']
+        o = np.ones((H, W, 3), f4) * hx('#fbf0d6') * (1 + (PAPER - .5) * .14)[..., None]; bk = ss(cv2.GaussianBlur((c @ LUM).astype(f4), (0, 0), 2.), .17, .10) * (1 - q['sky'] * .85); hd = q['m'].get('head', [0, 0, 1]); bo = (f // 2 % 3) * 2.6; hv = ss(l, .42, .12) * .55; h_ = hatch(hv, 9, 40, off=(-hd[0] + bo, -hd[1])) * (hero > .5) + hatch(hv, 9, 40, off=(bo, 0.)) * (hero <= .5); o = mixc(o, hx('#1a0d22'), np.clip(np.maximum(ink * 1.25, np.maximum(bk * .96, h_ * .75)), 0, 1)); g_ = cv2.resize((load(shot, f)['id'] == 46).astype(f4), (W, H), interpolation=cv2.INTER_AREA); hal = cv2.GaussianBlur(g_, (0, 0), 34) * (1 - g_); o = mixc(o, hx('#ffb52e'), np.clip(hal * .55, 0, 1)); return mixc(o, np.clip(c * 1.08, 0, 1), g_), pop, q['m']
     if kind == 0:                                                                             # brush and ink on gold paper
         o = np.ones((H, W, 3), f4) * hx('#ffcf52') * (1 + (PAPER - .5) * .10)[..., None]; d = np.clip(hatch(ss(l, .60, .10) * .92, 9, 40) + dots(ss(l, .40, .0) * .8, 10, 15), 0, 1) * (1 - q['sun']); o = mixc(o, hx('#fff6dc'), q['sun'] * .9); o = mixc(o, hx('#1a0d22'), np.clip(d, 0, 1) * .95); o = mixc(o, hx('#d8402a'), hero * ss(l, .10, .5) * .6); lead = q['sun'] * (l < .25); return mixc(o, hx('#1a0d22'), np.clip(ink * 1.2 + lead, 0, 1)), pop, q['m']
     if kind == 1:                                                                             # two-colour riso print, badly registered
@@ -108,7 +108,12 @@ def page(f):
 def final(f):
     k = float(K[f]); L = fx.Layer(); Lb = fx.Layer(); bars = (0, 138, W, H - 138)
     if f < 24:
-        c, pop, m = src('s1', f) if f > 6 else style('s1', f, (3, 3, 3, 0, 0, 1, 1)[f]); s = 1 + .010 * k; c, pop = xf(c, s), xf(pop, s); pulse(Lb, m['cupL'], f, R=95, side=-8); pulse(Lb, m['cupR'], f, R=95, side=188); c = Lb.over(c, 1 - pop); c = window(c, pop, *bars); credit(L, f); gl = {11: .30, 12: 1., 13: .86, 14: .62, 15: .40, 16: .20}.get(f, 0.)
+        c, pop, m = src('s1', f); s = 1 + .010 * k
+        if f < 13:                                                                            # ink drawing; the colour floods out of the glasses on the second kick
+            ci, _, _ = style('s1', f, 3); R = {9: .075, 10: .135, 11: .24, 12: .60}.get(f, 0.)
+            if R: i = load('s1', f)['id'] == 46; y_, x_ = np.nonzero(i); y_, x_ = (y_.min() + y_.max()) / 3, (x_.min() + x_.max()) / 3; r = np.hypot((XX - x_) * .80, YY - y_) / W; D = np.clip((R - r) / .10, 0, 1.25); d = np.maximum(dots(D, 34, 20, 2.), ss(D, .92, 1.15)); c = mixc(ci, c, d); rim = np.exp(-((r - R) / (.012 + .05 * R)) ** 2) * (1 - .5 * pop); c = c + (hx('#ffe08a') - c) * np.clip(rim * .85, 0, 1)[..., None]
+            else: c = ci
+        c, pop = xf(c, s), xf(pop, s); pulse(Lb, m['cupL'], f, R=95, side=-8); pulse(Lb, m['cupR'], f, R=95, side=188); c = Lb.over(c, 1 - pop); c = window(c, pop, *bars); credit(L, f); gl = {11: .30, 12: 1., 13: .86, 14: .62, 15: .40, 16: .20}.get(f, 0.)
         if gl: x_, y_ = lens(f); x_, y_ = x_ + 62, y_ - 46; R_ = 190 * gl; L.c.drawCircle(x_, y_, R_ * .42, fx.P('#fff3c4', .35)); q_ = fx.star(x_, y_, R_ * .10, R_, 4, 1, .10 * (f - 12), 0.); L.c.drawPath(q_, fx.P(fx.INK, .9, 7)); L.c.drawPath(q_, fx.P('#fffbe6'))
         c = L.over(c)
     elif f < 48:
@@ -130,7 +135,7 @@ def final(f):
         c, pop, m = src('s3c', f); t = f - 84; h = m['chest']; fx.focus(Lb.c, h[0], h[1], 54, 120 + f // 2, 520, '#ffe9b0', .55); Lc = fx.Layer(); c, _ = under(Lb, c, pop); fx.big(Lc.c, 'LIGHT', 950, 650 - 5 * t, 484 + 4 * t, -5, t, k, depth=.10); c, pop = under(Lc, c, pop, 1.); s = 1 + .012 * k; c, pop = xf(c, s), xf(pop, s); c = window(c, pop, *bars)
         if f >= 94: c = wipe(c, np.full((H, W), (.25, .70)[f - 94], f4), hx('#ffc64c'))
     elif f < 120:
-        c, pop, m = src('s4a', f); t = f - 96; fx.speed(Lb.c, math.radians(88), 0, 1); h = m['chest']; fx.focus(Lb.c, m['sun'][0], m['sun'][1], 40, 150 + f // 2, 760, '#fff0c0', .50 * max(.35, 1 - t / 14.)); c = Lb.over(c, 1 - pop); s = 1 + .012 * k + .10 * (1 - eo(t / 5.)); c, pop = xf(c, s), xf(pop, s); c = window(c, pop, *bars); fx.box(L.c, 'CATCH', 330, 288, 122, -6, f - 104, k, seed=21); fx.box(L.c, 'THE', 190, 452, 72, 3, f - 114, k, seed=22, style='ink'); c = L.over(c)
+        c, pop, m = src('s4a', f); c = flare(c, pop, m['sun'][0], horizon('s4a', f, m['sun'][0]), .34 + .44 * k, L=460.); t = f - 96; fx.speed(Lb.c, math.radians(88), 0, 1); h = m['chest']; fx.focus(Lb.c, m['sun'][0], m['sun'][1], 40, 150 + f // 2, 760, '#fff0c0', .50 * max(.35, 1 - t / 14.)); c = Lb.over(c, 1 - pop); s = 1 + .012 * k + .10 * (1 - eo(t / 5.)); c, pop = xf(c, s), xf(pop, s); c = window(c, pop, *bars); fx.box(L.c, 'CATCH', 330, 288, 122, -6, f - 104, k, seed=21); fx.box(L.c, 'THE', 190, 452, 72, 3, f - 114, k, seed=22, style='ink'); c = L.over(c)
         if f < 98: c = wipe(c, np.full((H, W), (.66, .24)[t], f4), hx('#ffc64c'))
     elif f < 144:
         t = f - 120; tt = f - 132; c, pop, m = src('s4b', f); hd = m['handL']; cx, cy = hd[0], hd[1] + 40
