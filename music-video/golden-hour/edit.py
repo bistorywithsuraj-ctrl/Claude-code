@@ -24,6 +24,30 @@ def under(L, c, pop, lift=0.):
 def lens(f):
     """centre of the lens on the viewer's right, read from the object-id render"""
     i = load('s1', f)['id']; y, x = np.nonzero(i == 46); x, y = x / 1.5, y / 1.5; k = x > (x.min() + x.max()) / 2; return float(x[k].mean()), float(y[k].mean())
+def horizon(shot, f, x):
+    """screen row where the water starts under the sun"""
+    i = load(shot, f)['id']; h, w = i.shape; col = i[:, int(np.clip(x / W * w, 0, w - 1))]; sea = np.bincount(i[int(h * .72):int(h * .86), int(w * .60):].ravel()).argmax(); y = np.nonzero(col == sea)[0]; return float(y.min()) * H / h
+def flare(c, pop, x, y, a=1., hue='#ff8a3c', core='#fff0c8', L=560., keep=.88):
+    """anamorphic lens streak + glow, kept behind the hero"""
+    dx, dy = np.abs(XX - x), YY - y; r = np.hypot(dx, dy * 1.6); st = .80 * np.exp(-(dy / 7.) ** 2) * np.exp(-(dx / L) ** 1.2) + .50 * np.exp(-(dy / 26.) ** 2) * np.exp(-(dx / (L * 1.15)) ** 1.4); gl = .62 * np.exp(-(r / 230.) ** 1.25)
+    fl = (st + gl)[..., None] * hx(hue) + (np.exp(-(dy / 3.4) ** 2) * np.exp(-(dx / (L * .62)) ** 1.2))[..., None] * hx(core) * .62
+    fl = np.clip(fl * a * (1 - pop * keep)[..., None], 0, 1).astype(f4); return 1 - (1 - np.clip(c, 0, 1)) * (1 - fl)
+HAND = json.load(open('hand_track.json')) if os.path.exists('hand_track.json') else {}
+def stroke(c, p, q, bulge, w, col, al):
+    """brush stroke from p to q: swells in the middle, bows by `bulge`"""
+    p, q = np.array(p, float), np.array(q, float); d = q - p; n = np.array([-d[1], d[0]]) / max(1e-6, np.hypot(*d)); t = np.linspace(0, 1, 15)[:, None]; m = p + d * t + n * bulge * 4 * t * (1 - t); h = n * (w / 2 * np.sin(np.pi * np.clip(t * .94 + .03, 0, 1)) ** .7); c.drawPath(fx.poly(np.vstack([m + h, (m - h)[::-1]])), fx.P(col, al))
+def knuckles(L, f):
+    """ink creases, tendons and nails on the open hand, placed from the finger bones"""
+    D = HAND[str(f)]; c = L.c; r = np.random.default_rng(5)
+    for n, k in (('index', .96), ('mid', 1.), ('ring', .95), ('pinky', .80)):
+        b1, b2, b3 = (D[f'{n}{i}.L'] for i in (1, 2, 3)); fp = b1[4]; R = lambda z: .0088 * k * fp / z; dr = lambda b: (lambda v: v / max(1e-6, np.hypot(*v)))(np.array(b[1][:2]) - np.array(b[0][:2])); up = lambda b: R(b[0][2]) * math.sqrt(max(0, 1 - b[2] ** 2)) * (1 if b[3] < 0 else 0)
+        d1, d3 = dr(b1), dr(b3); n1, n3 = np.array([-d1[1], d1[0]]), np.array([-d3[1], d3[0]])
+        J = np.array(b1[0][:2]) + d1 * up(b1); w = R(b1[0][2]) * .92; stroke(c, J - n1 * w, J + n1 * w, -w * .50, 6.5, fx.INK, .62); stroke(c, J - n1 * w * .55 + d1 * 15, J + n1 * w * .60 + d1 * 15, -w * .26, 4., fx.INK, .45)
+        we = np.array(D['hand.L'][0][:2]); t = we - J; t = t / np.hypot(*t); stroke(c, J + t * 34, J + t * (165 - 30 * (k < .9)), 5, 4.2, fx.INK, .30)
+        J = np.array(b2[0][:2]) + d1 * up(b2) * .6; w = R(b2[0][2]) * .66; stroke(c, J - n1 * w, J + n1 * w, -w * .30, 5.5, fx.INK, .62); stroke(c, J - n1 * w * .8 - d1 * 13, J + n1 * w * .72 - d1 * 13, w * .16, 4., fx.INK, .46)
+        s = b3[2]; al = 1. if s > .30 and b3[3] < 0 and float(d3 @ d1) > .4 else 0.
+        if al > 0:
+            ln = np.hypot(*(np.array(b3[1][:2]) - np.array(b3[0][:2]))); C = np.array(b3[0][:2]) + d3 * (.60 * ln + up(b3)); a = R(b3[1][2]) * .60; h = max(.0070 * k * fp / b3[1][2] * s, a * .42); th = np.linspace(0, 2 * np.pi, 40); q = np.stack([np.sign(np.cos(th)) * np.abs(np.cos(th)) ** .72 * a, np.sign(np.sin(th)) * np.abs(np.sin(th)) ** .80 * h], 1); P = C + q[:, :1] * n3 + q[:, 1:] * d3; pa = fx.poly(P); c.drawPath(pa, fx.P('#bd6a5a', al)); c.save(); c.clipPath(pa, skia.ClipOp.kIntersect, True); stroke(c, C + d3 * h * .55 - n3 * a * .8, C + d3 * h * .55 + n3 * a * .3, -4, 6, '#ffc39a', al); c.restore(); c.drawPath(pa, fx.P(fx.INK, al, 3.2)); w = a * 1.05; J = C - d3 * (h + 13); stroke(c, J - n3 * w * .8, J + n3 * w * .8, w * .20, 4.2, fx.INK, .50 * al)
 def credit(L, f):
     a = ez((f - 5) / 4.) * (1 - ez((f - 38) / 4.))
     if a <= 0: return
@@ -38,6 +62,8 @@ def pulse(L, cup, f, every=12, R=70, n=3, side=0, mask=None):
 # ---------- alternative print styles for the "dimension glitch"
 def style(shot, f, kind):
     c, pop, q = comic(shot, f, kick=1.2, parts=True); hero, S = q['hero'], q['S']; ink = np.clip(np.maximum.reduce([q['lo'], q['li'], q['le']]), 0, 1); l = cv2.GaussianBlur((c @ LUM).astype(f4), (0, 0), 1.2)
+    if kind == 3:                                                                             # raw inks on paper
+        o = np.ones((H, W, 3), f4) * hx('#fbf0d6') * (1 + (PAPER - .5) * .14)[..., None]; bk = ss(cv2.GaussianBlur((c @ LUM).astype(f4), (0, 0), 2.), .17, .10) * (1 - q['sky'] * .85); h_ = hatch(ss(l, .42, .12) * .55, 9, 40); return mixc(o, hx('#1a0d22'), np.clip(np.maximum(ink * 1.25, np.maximum(bk * .96, h_ * .75)), 0, 1)), pop, q['m']
     if kind == 0:                                                                             # brush and ink on gold paper
         o = np.ones((H, W, 3), f4) * hx('#ffcf52') * (1 + (PAPER - .5) * .10)[..., None]; d = np.clip(hatch(ss(l, .60, .10) * .92, 9, 40) + dots(ss(l, .40, .0) * .8, 10, 15), 0, 1) * (1 - q['sun']); o = mixc(o, hx('#fff6dc'), q['sun'] * .9); o = mixc(o, hx('#1a0d22'), np.clip(d, 0, 1) * .95); o = mixc(o, hx('#d8402a'), hero * ss(l, .10, .5) * .6); lead = q['sun'] * (l < .25); return mixc(o, hx('#1a0d22'), np.clip(ink * 1.2 + lead, 0, 1)), pop, q['m']
     if kind == 1:                                                                             # two-colour riso print, badly registered
@@ -82,14 +108,14 @@ def page(f):
 def final(f):
     k = float(K[f]); L = fx.Layer(); Lb = fx.Layer(); bars = (0, 138, W, H - 138)
     if f < 24:
-        c, pop, m = src('s1', f); s = 1 + .010 * k; c, pop = xf(c, s), xf(pop, s); pulse(Lb, m['cupL'], f, R=95, side=-8); pulse(Lb, m['cupR'], f, R=95, side=188); c = Lb.over(c, 1 - pop); c = window(c, pop, *bars); credit(L, f); gl = {11: .30, 12: 1., 13: .86, 14: .62, 15: .40, 16: .20}.get(f, 0.)
+        c, pop, m = src('s1', f) if f > 6 else style('s1', f, (3, 3, 3, 0, 0, 1, 1)[f]); s = 1 + .010 * k; c, pop = xf(c, s), xf(pop, s); pulse(Lb, m['cupL'], f, R=95, side=-8); pulse(Lb, m['cupR'], f, R=95, side=188); c = Lb.over(c, 1 - pop); c = window(c, pop, *bars); credit(L, f); gl = {11: .30, 12: 1., 13: .86, 14: .62, 15: .40, 16: .20}.get(f, 0.)
         if gl: x_, y_ = lens(f); x_, y_ = x_ + 62, y_ - 46; R_ = 190 * gl; L.c.drawCircle(x_, y_, R_ * .42, fx.P('#fff3c4', .35)); q_ = fx.star(x_, y_, R_ * .10, R_, 4, 1, .10 * (f - 12), 0.); L.c.drawPath(q_, fx.P(fx.INK, .9, 7)); L.c.drawPath(q_, fx.P('#fffbe6'))
         c = L.over(c)
     elif f < 48:
         if f >= 42: c, pop, m = style('s2', f, (f - 42) // 2); s = 1.03 + .03 * ((f - 42) // 2); rr = (-1.5, 1.2, -1.)[(f - 42) // 2]; c, pop = xf(c, s, rot=rr), xf(pop, s, rot=rr)
-        else: c, pop, m = src('s2', f); s = 1 + .008 * k; c, pop = xf(c, s), xf(pop, s)
+        else: c, pop, m = src('s2', f); c = flare(c, pop, m['sun'][0], horizon('s2', f, m['sun'][0]), .30 + .40 * k); s = 1 + .008 * k; c, pop = xf(c, s), xf(pop, s)
         c = window(c, pop, *bars); credit(L, f); c = L.over(c)
-        if f < 26: c = wipe(c, np.full((H, W), (.62, .22)[f - 24], f4), hx('#ffd76a'))
+        if f < 26: c = wipe(c, np.full((H, W), (.62, .22)[f - 24], f4), hx('#ffc64c'))
     elif f < 72:
         c, pop, m = src('s3a', f); s = 1 + .010 * k; t = (f - 48) % 6; foot = m['footL'] if ((f - 48) // 6) % 2 == 0 else m['footR']; j = (f - 48) // 6
         if t < 4 and foot[2] > 0: fx.burst(Lb.c, foot[0] + 20 - t * 26, foot[1] + 34, (105, 150, 128, 84)[t], 60 + j, .3 * j, .46, 13); fx.ticks(Lb.c, foot[0] - 30 - t * 24, foot[1] + 30, 130 + 22 * t, 190 + 34 * t, math.pi * 1.02, math.pi * 1.42, 4, fx.INK, 8, j)
@@ -102,22 +128,23 @@ def final(f):
         if t < 2: l = (c @ LUM)[..., None]; c = np.where(t == 0, 1 - np.clip(l * 1.5, 0, 1) * (1 - hx('#1a0f4a')) * .98, c * .55 + .45 * hx('#ffdf8a')).astype(f4) if t == 0 else np.clip(c * 1.15 + .10, 0, 1)
     elif f < 96:
         c, pop, m = src('s3c', f); t = f - 84; h = m['chest']; fx.focus(Lb.c, h[0], h[1], 54, 120 + f // 2, 520, '#ffe9b0', .55); Lc = fx.Layer(); c, _ = under(Lb, c, pop); fx.big(Lc.c, 'LIGHT', 950, 650 - 5 * t, 484 + 4 * t, -5, t, k, depth=.10); c, pop = under(Lc, c, pop, 1.); s = 1 + .012 * k; c, pop = xf(c, s), xf(pop, s); c = window(c, pop, *bars)
-        if f >= 94: c = wipe(c, np.full((H, W), (.25, .70)[f - 94], f4), hx('#ffd76a'))
+        if f >= 94: c = wipe(c, np.full((H, W), (.25, .70)[f - 94], f4), hx('#ffc64c'))
     elif f < 120:
         c, pop, m = src('s4a', f); t = f - 96; fx.speed(Lb.c, math.radians(88), 0, 1); h = m['chest']; fx.focus(Lb.c, m['sun'][0], m['sun'][1], 40, 150 + f // 2, 760, '#fff0c0', .50 * max(.35, 1 - t / 14.)); c = Lb.over(c, 1 - pop); s = 1 + .012 * k + .10 * (1 - eo(t / 5.)); c, pop = xf(c, s), xf(pop, s); c = window(c, pop, *bars); fx.box(L.c, 'CATCH', 330, 288, 122, -6, f - 104, k, seed=21); fx.box(L.c, 'THE', 190, 452, 72, 3, f - 114, k, seed=22, style='ink'); c = L.over(c)
-        if f < 98: c = wipe(c, np.full((H, W), (.66, .24)[t], f4), hx('#ffd76a'))
+        if f < 98: c = wipe(c, np.full((H, W), (.66, .24)[t], f4), hx('#ffc64c'))
     elif f < 144:
         t = f - 120; tt = f - 132; c, pop, m = src('s4b', f); hd = m['handL']; cx, cy = hd[0], hd[1] + 40
+        if tt < 0: Lk = fx.Layer(); knuckles(Lk, f); c = Lk.over(c, pop)
         if tt >= 0: fx.focus(Lb.c, cx, cy, 64, 170 + f // 2, 330 + 26 * tt, '#fff4cc', .85 * max(.45, 1 - tt / 10.), .022)
         a = shake(f, 132, 26, 9); c = Lb.over(c, 1 - pop); c, pop = xf(c, 1.02 + .012 * k, *a), xf(pop, 1.02 + .012 * k, *a)
         if 0 <= tt < 2: _, p2, q, o, lit, l = impact('s4b', f); o = np.ones((H, W, 3), f4) * (hx('#fff3c4') if tt == 0 else hx('#ff7a1e')); F = fx.Layer(); fx.focus(F.c, cx, cy, 90, 5 + tt, 260, '#1a0b3a' if tt == 0 else '#ffd23f', 1., .03, .5); o = F.over(o); hv = q['hero'][..., None]; hc = hx('#140826') * (1 - .0) + 0 * o; o = o * (1 - hv) + (hc + (hx('#ffb52e') - hc) * (ss(l, .30, .62) * .95)[..., None]) * hv; c, pop = xf(o, 1.05, *a), xf(p2, 1.05, *a)
         c = window(c, pop, *bars); sz = 224; g_, h_ = fx.textpath('GOLDEN', 'jost-900', sz, sz * .01)[1], fx.textpath('HOUR', 'jost-900', sz, sz * .01)[1]; gp = 74; X0 = W / 2 - (g_ + gp + h_) / 2; fx.big(L.c, 'GOLDEN', X0 + g_ / 2 - 10, 886, sz, -2.5, t, k, depth=.10); fx.big(L.c, 'HOUR', X0 + g_ + gp + h_ / 2 - 10, 862, sz, -2.5, tt, k, depth=.10); c = L.over(c)
-        if f >= 138: g = (f - 137) / 6.; r = np.hypot(XX - cx, YY - cy) / W; c = wipe(c, 1.9 * ei(g, 1.5) - r * 1.1, hx('#ffd76a'), 40)
+        if f >= 139: g = (f - 138) / 5.; r = np.hypot(XX - cx, YY - cy) / W; c = wipe(c, 1.9 * ei(g, 1.5) - r * 1.1, hx('#ffc64c'), 40)
     elif f < 192:
         c = page(f)
-        if f < 147: c = wipe(c, np.full((H, W), (.80, .38, .12)[f - 144], f4), hx('#ffd76a'), 40)
+        if f < 147: c = wipe(c, np.full((H, W), (.80, .38, .12)[f - 144], f4), hx('#ffc64c'), 40)
     else:
-        c, pop, m = src('s6', f); t = f - 192; g = ez((f - 206) / 11.); x0, y0, y1 = 118 * g, 138 - 22 * g, H - 138 + 8 * g; fl = (.26, .13, .05)[t] if t < 3 else 0.; c = c + (hx('#fff0b8') - c) * fl; c = window(c, pop, x0, y0, W - x0, y1, 1.); sc = m['sun']; lc = L.c
+        c, pop, m = src('s6', f); c = flare(c, pop, m['sun'][0], horizon('s6', f, m['sun'][0]), .38 + .42 * float(K[f])); t = f - 192; g = ez((f - 206) / 11.); x0, y0, y1 = 118 * g, 138 - 22 * g, H - 138 + 8 * g; fl = (.26, .13, .05)[t] if t < 3 else 0.; c = c + (hx('#fff0b8') - c) * fl; c = window(c, pop, x0, y0, W - x0, y1, 1.); sc = m['sun']; lc = L.c
         TX = lambda q: fx.textpath(q, 'jost-800', 54, 12); gp = 46; wF, wT, wQ, wP = (TX(q)[1] for q in ('FEEL', 'THE', 'QUIET', 'POWER')); hx_ = m['chest'][0]; xl, xr = min(hx_ - 150, 830), max(hx_ + 150, 1090)
         for wd, f0, x in (('THE', 208, xl - wT / 2), ('FEEL', 198, xl - wT - gp - wF / 2), ('QUIET', 216, xr + wQ / 2), ('POWER', 228, xr + wQ + gp + wP / 2)):
             a = ez((f - f0 + 1) / 4.)

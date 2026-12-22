@@ -38,8 +38,8 @@ def lines(g, wt=1., far=1.):
     e = np.maximum.reduce([rs(D((eid | ez) & near, 2.1)), rs(D((eid | ez) & mid & ~near, 1.35)) * .95, rs(D((eid | ez) & ~mid, .6)) * .75, rs(D(ec & near, 1.05)) * .9, rs(D(ec & mid & ~near, .6)) * .7, rs((ec & ~mid).astype(f4)) * .28]) * far; return out, inn, e
 def dots(D, p, ang, soft=1.1, off=(0., 0.)):
     a = math.radians(ang); u = (XX + off[0]) * math.cos(a) + (YY + off[1]) * math.sin(a); v = -(XX + off[0]) * math.sin(a) + (YY + off[1]) * math.cos(a); du, dv = u - np.round(u / p) * p, v - np.round(v / p) * p; return np.clip((p * np.sqrt(np.maximum(D, 0) / math.pi) - np.sqrt(du * du + dv * dv)) / soft + .5, 0, 1) * (D > .012)
-def hatch(D, p, ang, soft=1.1, wob=9.):
-    a = math.radians(ang); u = XX * math.cos(a) + YY * math.sin(a) + WOB * wob; du = np.abs(u - np.round(u / p) * p); return np.clip((p * .5 * D - du) / soft + .5, 0, 1) * (D > .05)
+def hatch(D, p, ang, soft=1.1, wob=9., off=(0., 0.)):
+    a = math.radians(ang); u = (XX + off[0]) * math.cos(a) + (YY + off[1]) * math.sin(a) + WOB * wob; du = np.abs(u - np.round(u / p) * p); return np.clip((p * .5 * D - du) / soft + .5, 0, 1) * (D > .05)
 def tone(c, ex=1.):
     c = c * ex; m = c.max(-1, keepdims=True) + 1e-6; k = np.where(m < .72, m, .72 + .28 * (1 - np.exp(-(m - .72) / .55))); c = c * (k / m); w = ss(m, 2.2, 9.) * .55; c = c + (np.array([1, .97, .86], f4) - c) * w; return np.where(c <= .0031308, 12.92 * c, 1.055 * np.maximum(c, 1e-6) ** (1 / 2.4) - .055).astype(f4)
 def misprint(c, amt, dx, dy, blk=1.):
@@ -61,9 +61,10 @@ def comic(shot, f, g=None, kick=0., parts=False):
     # hand-painted texture on world and sky, gold-leaf mottling on the sun
     pt = (BRUSH - .5) * .16 + (BRUSH2 - .5) * .16; c *= 1 + (pt * (env + sky + .5 * sea + .9 * sun))[..., None]; c = np.clip(c, 0, 1.15)
     # half-tone: violet dots in shadow, cream dots where the sun hits, big ben-day gradient in the sky
-    D = ss(S, .80, .16); D *= (hero + env); d1 = dots(cv2.GaussianBlur(D, (0, 0), 1.5) * .42, 8.5, 22); c = mixc(c, np.clip(c * .55 + hx('#5a3fd0') * .42, 0, 1), d1 * (.42 * hero + .36 * env)); hD = ss(S, 1.15, 1.9) * (hero + env); d2 = dots(hD * .36, 8.5, 67); c = mixc(c, hx('#fff0b8'), d2 * .34)
+    ak = {'s1': 'head', 'p1': 'head', 's4b': 'handL'}.get(shot, 'chest'); an = m.get(ak, [0, 0, 1]); an = (-an[0], -an[1]) if an[2] > 0 and abs(an[0]) < 9000 else (0., 0.); two = lambda fn: fn(an) * (hero > .5) + fn((0., 0.)) * (hero <= .5)
+    D = ss(S, .80, .16); D *= (hero + env); Db = cv2.GaussianBlur(D, (0, 0), 1.5) * .42; d1 = two(lambda o: dots(Db, 8.5, 22, off=o)); c = mixc(c, np.clip(c * .55 + hx('#5a3fd0') * .42, 0, 1), d1 * (.42 * hero + .36 * env)); hD = ss(S, 1.15, 1.9) * (hero + env); d2 = two(lambda o: dots(hD * .36, 8.5, 67, off=o)); c = mixc(c, hx('#fff0b8'), d2 * .34)
     sk = ss(r, .35, 1.25); d3 = dots((.06 + .40 * sk) * sky, 13., 15, 1.2); c = mixc(c, np.clip(c * np.array([.80, .58, .72], f4), 0, 1), d3 * .55 * sky); d4 = dots(ss(r, .95, .30) * .34 * sky, 13., 15, 1.2, (6.5, 6.5)); c = mixc(c, hx('#ffd060'), d4 * .38)
-    h1 = hatch(ss(S, .50, .10) * .50 * hero, 7.5, 38 + 4 * (q2 % 3)); c = mixc(c, hx('#150a26'), h1 * .50); h2 = hatch(ss(S, .42, .08) * .42 * env, 8.5, -42); c = mixc(c, hx('#1c0d33'), h2 * .30)
+    h1 = hatch(ss(S, .50, .10) * .50 * hero, 7.5, 38, off=(an[0] + (q2 // 2 % 2) * 1.6, an[1])); c = mixc(c, hx('#150a26'), h1 * .50); h2 = hatch(ss(S, .42, .08) * .42 * env, 8.5, -42); c = mixc(c, hx('#1c0d33'), h2 * .30)
     # ink
     lo, li, le = lines(g, far=C['envl']); bx, by = BOIL[q2 % 4]; mx, my = XX + bx * 3.2, YY + by * 3.2; w = lambda a, dx=0., dy=0.: cv2.remap(a, mx + dx, my + dy, cv2.INTER_LINEAR); br = .82 + .30 * BRUSH; ink = hx('#140a20'); lit = np.exp(-(r / .55) ** 2); inkc = ink[None, None] * (1 - lit[..., None] * .5) + hx('#4a1410') * (lit[..., None] * .5)
     lw, liw, lew = w(lo), w(li), w(le); c = mixc(c, inkc, np.clip(lew * br, 0, 1) * .92); c = mixc(c, ink, np.clip(np.maximum(lw, liw) * 1.05, 0, 1) * .97); c = mixc(c, ink, w(lo, 5., -4.) * .16)

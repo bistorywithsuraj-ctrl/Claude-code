@@ -16,6 +16,7 @@ A comic-book 3D animation for "Golden Hour" (OMAR, pop house anthem). The world 
 - `comic.py`: the comic-book finish
 - `fx.py`, `edit.py`: lettering, bursts, panels and the final cut
 - `audio.py`, `aud.npz`: loudness and beat data taken from the song
+- `finish.sh`, `mux.sh`, `qa.py`: final assembly and checks
 - `cover.jpg`: the single's cover art
 
 The song itself is **not included**. The demo uses the official 30-second preview. For the full video, use the original MP3 or WAV.
@@ -28,8 +29,8 @@ export BLENDER_PY=python3.13
 $BLENDER_PY hero_build.py                   # builds hero.pkl
 $BLENDER_PY refl.py                         # sun reflection for the glasses
 ./final.sh                                  # all 3D frames -> out/   (about an hour on 4 CPU cores)
-python3 edit.py frames 0:240                # finished frames -> frames/
-./mux.sh frames demo.mp4 song.wav 8.08414   # adds the song, starting at that second
+./finish.sh                                 # finished frames -> frames/, then demo.mp4 with song.wav
+python3 qa.py demo.mp4                      # checks length, colour, flicker and kick timing
 ```
 `$BLENDER_PY animatic.py -f 120,132 s4b 1` renders quick low-quality previews of chosen frames.
 
