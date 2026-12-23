@@ -32,7 +32,7 @@ $BLENDER_PY refl.py                         # sun reflection for the glasses
 ./final.sh                                  # all 3D frames -> out/   (about an hour on 4 CPU cores)
 ./finish.sh                                 # finished frames -> frames/, then demo.mp4 with song.wav
 python3 qa.py demo.mp4                      # checks length, colour, flicker and kick timing
-CRF=20 ./mux.sh frames demo_phone.mp4       # a lighter copy for phones
+CRF=15 RATE=50M LEVEL=4.2 ./mux.sh frames master.mp4   # top-quality copy for uploading (demo.mp4 is the phone-friendly one)
 ```
 `$BLENDER_PY animatic.py -f 120,132 s4b 1` renders quick low-quality previews of chosen frames.
 
