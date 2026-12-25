@@ -36,7 +36,7 @@ class Clip:
             while True:
                 a = s.p[0].stdout.read(w * h * 6); m = s.p[1].stdout.read(w * h); g = s.at[1]; s.at = (k, g + 1); assert len(a) == w * h * 6, (s.n, f, len(a))
                 if g == f: break
-            if len(s.c) > 1: s.c.pop(next(iter(s.c)))
+            if len(s.c) > getattr(s, 'keep', 1): s.c.pop(next(iter(s.c)))
             q = np.empty((h, w, 4), '<u2'); q[..., :3] = np.frombuffer(a, '<u2').reshape(h, w, 3); q[..., 3] = np.frombuffer(m, 'u1').reshape(h, w).astype('u2') * 257; s.c[f] = q
         return s.c[f], s.P[k][3][f - s.P[k][0]]
 class Cut:
@@ -58,6 +58,7 @@ class Cut:
     def tex(s, i, e, f):
         if isinstance(e['s'], str): q, m = s.clip(e['s']).get(round(s.srcf(e, f)))
         else: q, m = e['s'].draw(s, f)
+        if 'popin' in e: a, b = e['popin']; q = q.copy(); q[:a, :, 3] = 0; q[b:, :, 3] = 0                                          # rows in which he may break out of the picture
         s.up[i].write(np.ascontiguousarray(q[::-1]).tobytes()); return s.up[i], m
     def frame(s, f):
         if s.E is None: s.open()

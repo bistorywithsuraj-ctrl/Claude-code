@@ -222,7 +222,7 @@ class Board:
         V = lambda g: np.array(s.view(g), float); a, b = V(f - .21), V(f + .21); cor = [np.abs((np.array(q) - a[:2]) * a[2] - (np.array(q) - b[:2]) * b[2]).max() for q in ((a[0] - 960 / a[2], a[1] - 540 / a[2]), (a[0] + 960 / a[2], a[1] + 540 / a[2]))]; n = int(min(max(math.ceil(max(cor) / 3.2), 1), 20)); acc = None; I = {}
         for i, p in enumerate(s.P):
             x, y = s.vis(p, s.t0 - 99, s.t1 + 99)
-            if x <= f < y and s.seen(p, V(f)): q, m = cut.clip(p['s'] + ('@2' if p.get('lo') else '')).get(max(0, round(s.sf(p, f)))); I[i] = (img(q), img(q, 1) if p.get('pop', True) else None, m)
+            if x <= f < y and s.seen(p, V(f)): cl = cut.clip(p['s'] + ('@2' if p.get('lo') else '')); cl.keep = sum(w['loop'][2] + 2 for w in s.P if 'loop' in w and w['s'] == p['s']) or 1; q, m = cl.get(max(0, round(s.sf(p, f)))); I[i] = (img(q), img(q, 1) if p.get('pop', True) else None, m)
         for k in range(n):
             v = a + (b - a) * ((k + .5) / n) if n > 1 else V(f); L = fx.Layer(); c = L.c; c.translate(W / 2, H / 2); c.scale(v[2], v[2]); c.translate(-v[0], -v[1]); pt = skia.Paint(); pt.setShader(paper().makeShader(skia.TileMode.kRepeat, skia.TileMode.kRepeat, skia.SamplingOptions(skia.FilterMode.kLinear) if abs(v[2] - 1) > 1e-6 else skia.SamplingOptions())); c.drawPaint(pt)
             if s.under: s.under(c, f, cut)

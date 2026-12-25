@@ -4,8 +4,8 @@ from cut import Cut, ez, eo, ring, W, H
 from fx3 import *
 import cut10 as C10
 N = 5232; T, O = [], []; RX, UP = v3(-1, 0, 0), v3(0, 0, 1)                      # looking out to sea, "right" is -x
-def shot(t, s, a=0, sp=1, fin=None, tr=None):
-    e = dict(t=t, s=s, a=a, sp=sp); fin is not None and e.update(fin=fin); tr is not None and e.update(tr=tr); T.append(e)
+def shot(t, s, a=0, sp=1, fin=None, tr=None, **k):
+    e = dict(t=t, s=s, a=a, sp=sp, **k); fin is not None and e.update(fin=fin); tr is not None and e.update(tr=tr); T.append(e)
 def over(a, b, *mb): return lambda fn: (O.append((a, b, fn, *mb)), fn)[1]                 # mb: moments averaged for motion blur in the letters
 def punch(t0, a=.012, amp=0., b=0., **k):
     """picture breathes with the kick; amp: shake after a big hit at t0"""
@@ -167,7 +167,7 @@ def c3(c): cap(c.L(), '8:31 PM', 78, 168, c.f - 2160, 74, 44, 'gold', 4); cap(c.
 shot(2208, 'nl_back', a=0, tr=('fade', 6, 6), fin=dict(SC=1.012)); shot(2280, 'nl_front', a=0, fin=dict(SC=1.012))
 @over(2280, 2352)
 def c4(c): cap(c.L(), 'BUT HE KEPT A LITTLE.', 78, 896, c.f - 2288, 62, 36, 'cream', 6)
-shot(2352, 'face_night', a=0, fin=punch(2352, .006)); shot(2400, 'ns_front', a=0, tr=('iris', 6, 3, spot('lensR')), fin=punch(2400, .006)); shot(2496, 'ns_close', a=0, fin=punch(2496, .006)); shot(2544, 'ns_back', a=0, fin=punch(2544, .006)); shot(2592, 'nightwave', a=0, fin=punch(2592, .006))
+shot(2352, 'face_night', a=0, fin=punch(2352, .006), popin=(0, 928)); shot(2400, 'ns_front', a=0, tr=('iris', 6, 3, spot('lensR')), fin=punch(2400, .006)); shot(2496, 'ns_close', a=0, fin=punch(2496, .006)); shot(2544, 'ns_back', a=0, fin=punch(2544, .006)); shot(2592, 'nightwave', a=0, fin=punch(2592, .006))
 shot(2688, 'gift', a=0, tr=('slide', 6, 4, dict(G=(1., 0, 0, 0))), fin=dict(SC=1.012))
 @over(2700, 2784)
 def c5(c): cap(c.L(), 'LIGHT GROWS WHEN YOU SHARE IT.', 960, 900, c.f - 2708, 72, 38, 'cream', 7, anchor='c')
