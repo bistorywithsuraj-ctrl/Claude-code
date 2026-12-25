@@ -2,7 +2,7 @@
 
 A comic-book 3D animation for "Golden Hour" (OMAR, pop house anthem). The world is built from the cover art: the stained-glass sun, the hillside town and the water. Every cut, step and word lands on the 120 BPM beat.
 
-The steps below build the 10-second demo (1920×1080, 24 fps) as `demo.mp4`. The video itself is not stored here.
+**The full 3:38 video is made in [`film/`](film/README.md)**, with a new picture engine that does not flicker. The steps below build the first version of the 10-second demo (1920×1080, 24 fps) as `demo.mp4`; the film uses its hero and town. The videos themselves are not stored here.
 
 ## How it works
 1. **3D**: `shots.py` stages 12 shots in Blender. `render_shot.py` renders each frame twice: once for colour and light, once for depth, shape and object data.

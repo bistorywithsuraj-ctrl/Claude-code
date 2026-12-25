@@ -1,0 +1,41 @@
+"""GLSL for the finish: soft misprint, light shafts, bloom, light wrap, window mat, lettering layers, grade"""
+from shaders import HEAD
+H_ = HEAD + 'uniform vec2 RES; uniform float PXS; const vec3 LUM=vec3(.2126,.7152,.0722);\n'
+DISC = 'const vec2 DK[12]=vec2[](vec2(-.326,-.406),vec2(-.840,-.074),vec2(-.696,.457),vec2(-.203,.621),vec2(.962,-.195),vec2(.473,-.480),vec2(.519,.767),vec2(.185,-.893),vec2(.507,.064),vec2(.896,.412),vec2(-.322,-.933),vec2(-.792,-.598));'
+# 1: undo the linear light, blur what is out of focus, split into printing plates (c, m, y, black)
+PLATE = H_ + DISC + '''uniform sampler2D A0,A1,A2; uniform float BLUR; layout(location=0) out vec4 o0; layout(location=1) out vec4 o1;
+void main(){ vec2 uv=gl_FragCoord.xy/RES; vec4 a=texture(A0,uv); vec4 m=texture(A2,uv); float coc=texture(A1,uv).b; vec3 l=a.rgb; float R=BLUR*PXS*coc*(1.-m.b);
+  if(R>.35){ vec3 s=l; float w=1.; for(int i=0;i<12;i++){ vec2 q=uv+DK[i]*R/RES; float k=(1.-texture(A2,q).b)*(.25+.75*texture(A1,q).b)+1e-3; s+=textureLod(A0,q,0.).rgb*k; w+=k; } l=s/w; }
+  vec3 c=pow(max(l,0.),vec3(1./2.2)); o0=vec4(c,a.a); vec3 q=1.-clamp(c,0.,1.); float k=min(q.r,min(q.g,q.b)); vec3 cm=clamp((q-k)/max(1.-k,1e-3),0.,1.); o1=vec4(cm,k); }'''
+GAP = H_ + '''uniform sampler2D A0,A1,A2,A3; uniform float NS; layout(location=0) out vec4 o0; layout(location=1) out vec4 o1; layout(location=2) out vec4 o2;
+void main(){ vec2 uv=gl_FragCoord.xy/RES; vec4 m=texture(A3,uv); vec2 v=m.z>1e-3?m.xy/m.z/NS:vec2(0); float L=length(v); if(L<.75){ o0=texture(A0,uv); o1=texture(A1,uv); o2=texture(A2,uv); return; } int n=int(clamp(ceil(L/1.15),2.,16.)); o0=o1=o2=vec4(0); for(int i=0;i<n;i++){ vec2 q=uv+v*((float(i)+.5)/float(n)-.5)/RES; o0+=texture(A0,q); o1+=texture(A1,q); o2+=texture(A2,q); } float k=1./float(n); o0*=k; o1*=k; o2*=k; }'''
+FILL = H_ + DISC + '''uniform sampler2D B1; layout(location=0) out vec4 o0;
+void main(){ vec2 uv=gl_FragCoord.xy/RES; vec4 p=texture(B1,uv); float t=clamp((p.a-.45)/.3,0.,1.); if(t>0.){ vec3 s=vec3(0); float w=0.; for(int i=0;i<12;i++){ vec4 q=texture(B1,uv+DK[i]*4.6*PXS/RES); float k=1.-q.a; k=k*k*k+1e-3; s+=q.rgb*k; w+=k; } p.rgb=mix(p.rgb,s/w,t); } o0=p; }'''
+SRC = H_ + '''uniform sampler2D A1,A0,A2; layout(location=0) out vec4 o0; layout(location=1) out vec4 o1;
+void main(){ vec2 uv=gl_FragCoord.xy/RES,d=.25/RES; vec4 s=vec4(0),t=vec4(0); for(int i=0;i<4;i++){ vec2 q=uv+d*vec2(i%2==0?-1.:1.,i<2?-1.:1.); vec4 a=texture(A1,q),m=texture(A2,q); s+=vec4(a.r,a.g*(1.-.80*m.b),0,0); vec3 c=pow(max(texture(A0,q).rgb,0.),vec3(1./2.2)); t+=vec4(c*(1.-m.b),0.); } o0=s*.25; o1=t*.25; }'''
+ZOOM = H_ + '''uniform sampler2D T; uniform vec2 C; uniform float Z; layout(location=0) out vec4 o0; void main(){ vec2 uv=gl_FragCoord.xy/RES; vec2 q=C+(uv-C)/Z; o0=.5*texture(T,uv)+.5*texture(T,q); }'''
+GAUS = H_ + '''uniform sampler2D T; uniform vec2 DIR; uniform float SG; layout(location=0) out vec4 o0; void main(){ vec2 uv=gl_FragCoord.xy/RES; vec4 s=vec4(0); float w=0.; for(int i=-7;i<=7;i++){ float x=float(i)*SG/2.6,k=exp(-.5*x*x/(SG*SG)); s+=texture(T,uv+DIR*x/RES)*k; w+=k; } o0=s/w; }'''
+COMB = H_ + '''uniform sampler2D B2,A0,A1,A2,RY,G1T,G2T,G3T,WR; uniform float DM,RAYS,BLOOM; uniform vec2 SUNS; uniform vec3 RAYC,BLOC,FLH,FLC; uniform vec4 FLR; uniform float POPK; layout(location=0) out vec4 o0;
+void main(){ vec2 uv=gl_FragCoord.xy/RES; vec4 a1=texture(A1,uv),a2=texture(A2,uv); float pop=texture(A0,uv).a,hero=a2.b,coc=a1.b,sun=a1.a; float am=(.55*coc+.45)*DM*.90*PXS,ca=coc*DM*(.42-.22*sun)*PXS; vec2 d=vec2(.94,-.34)*am/RES,e=vec2(1.,.30)*ca/RES;
+  float r_=1.-texture(B2,uv-d-e).r,g_=1.-texture(B2,uv+d).g,b_=1.-texture(B2,uv+d*.15+e).b; vec3 k=1.-vec3(texture(B2,uv-e).a,texture(B2,uv).a,texture(B2,uv+e).a); vec3 c=clamp(vec3(r_,g_,b_)*k,0.,1.);
+  float r=length(gl_FragCoord.xy-SUNS)/RES.y; float ray=clamp(texture(RY,uv).r*1.15-.08,0.,2.)*exp(-(r/1.15)*(r/1.15)); c=1.-(1.-c)*(1.-clamp(ray*RAYC*RAYS*a2.r,0.,.9));
+  float bl=(texture(G1T,uv).g*.5+texture(G2T,uv).g*.6+texture(G3T,uv).g*.55)*(1.-.80*hero); c=1.-(1.-c)*(1.-clamp(bl*BLOC*.42*BLOOM,0.,.75));
+  if(FLR.z>0.){ vec2 f=(gl_FragCoord.xy-FLR.xy)/PXS; float L=FLR.w,dx=abs(f.x),dy=f.y,rr=length(vec2(dx,dy*1.6)); float st=.80*exp(-dy*dy/49.)*exp(-pow(dx/L,1.2))+.50*exp(-dy*dy/676.)*exp(-pow(dx/(L*1.15),1.4)),gl=.62*exp(-pow(rr/230.,1.25)); vec3 fl=(st+gl)*FLH+exp(-dy*dy/11.6)*exp(-pow(dx/(L*.62),1.2))*FLC*.62; c=1.-(1.-c)*(1.-clamp(fl*FLR.z*(1.-pop*.88),0.,1.)); }
+  vec3 w=texture(WR,uv).rgb; float lw=dot(w,LUM); w*=clamp((lw-.10)*2.6,0.,1.25)*hero*(1.-.75*a2.g); c=1.-(1.-c)*(1.-clamp(w,0.,.9)); o0=vec4(clamp(c,0.,1.),pop*POPK); }'''
+# last pass: picture transform, layers, black paper mat, grade.  Layers: U0 behind the hero, U1 in front (may break out over the mat)
+FINAL = H_ + '''uniform sampler2D PIC,U0,U1,PAPER,TEXR; uniform float SC,ROT,LIFT0,GRAIN,VIG,CON,SAT,FADE; uniform vec2 OFS; uniform vec4 WIN; uniform vec3 FADEC; uniform float WAMT; uniform float WIPE; uniform vec3 WIPC; uniform vec4 WIPG; layout(location=0) out vec4 o0;
+vec4 pic(vec2 uv){ vec2 p=(uv-.5)*RES-OFS; float c=cos(ROT),s=sin(ROT); p=mat2(c,s,-s,c)*p/SC; return texture(PIC,p/RES+.5); }
+void main(){ vec2 uv=gl_FragCoord.xy/RES; vec4 a=pic(uv); vec2 px=1./RES; vec3 bl=(pic(uv+vec2(1.4,0)*px).rgb+pic(uv-vec2(1.4,0)*px).rgb+pic(uv+vec2(0,1.4)*px).rgb+pic(uv-vec2(0,1.4)*px).rgb)*.25; vec3 c=clamp(a.rgb+.34*(a.rgb-bl),0.,1.); float pop=a.a; vec2 tv=vec2(uv.x,1.-uv.y);
+  vec4 u=texture(U0,tv); c=c*(1.-u.a*(1.-pop))+u.rgb*(1.-pop); pop=max(pop,u.a*LIFT0);
+  vec2 f=vec2(gl_FragCoord.x,RES.y-gl_FragCoord.y)/PXS; float ins=min(min(f.x-WIN.x,WIN.z-f.x),min(f.y-WIN.y,WIN.w-f.y)); if(WAMT>0.){ ins+=(texture(TEXR,uv*vec2(3.,1.7)).r-.5)*1.6; float B=clamp(.5-ins,0.,1.); float sh=pow(clamp(1.-ins/26.,0.,1.),2.)*.45*(1.-pop); c*=1.-sh*(1.-B)*WAMT; B*=(1.-pop)*WAMT; c=mix(c,texture(PAPER,tv).rgb,B); }
+  if(WIPE>0.){ vec2 g=gl_FragCoord.xy/PXS; float an=.349; vec2 q=mat2(cos(an),-sin(an),sin(an),cos(an))*g/WIPG.z; vec2 e=abs(q-round(q))*WIPG.z; float dd=clamp(WIPE*WIPG.y-length((g-vec2(WIPG.x*1920.,540.))/1920.)*WIPG.w,0.,1.25); float m=clamp((WIPG.z*sqrt(dd/3.14159)-length(e))/2.+.5,0.,1.)*step(.012,dd); m=max(m,smoothstep(.92,1.15,dd)); c=mix(c,WIPC,m); }
+  u=texture(U1,tv); c=c*(1.-u.a)+u.rgb;
+  float l=dot(c,LUM); c=l+(c-l)*SAT; c+=CON*sin((clamp(c,0.,1.)-.5)*6.2831853); c+=(vec3(.165,.059,.353)-.12)*.10*(1.-l)*(1.-l)+vec3(.030,.012,-.030)*l; c*=1.+(texture(TEXR,tv*vec2(1.,1.)).g-.5)*GRAIN; vec2 v=vec2(uv.x-.5,(uv.y-.5)*.8); c*=1.-VIG*pow(clamp(length(v)*1.45,0.,1.),2.6); c=mix(c,FADEC,FADE); o0=vec4(clamp(c,0.,1.),1.); }'''
+
+# two clean plates -> one: 0 dissolve, 1 iris that opens from a point with a gold rim, 2 slanted page slide, 3 whip (both move together)
+TRANS = H_ + '''uniform sampler2D P0,P1; uniform int KIND; uniform float T; uniform vec4 G; layout(location=0) out vec4 o0;
+void main(){ vec2 uv=gl_FragCoord.xy/RES,f=gl_FragCoord.xy/PXS; vec4 a=texture(P0,uv),b=texture(P1,uv);
+  if(KIND==0){ o0=mix(a,b,T); return; }
+  if(KIND==1){ float r=length((f-G.xy)*vec2(1.,1.08)),R=T*G.z; float m=clamp((R-r)/2.+.5,0.,1.),k=clamp(1.-abs(r-R-9.)/9.+.0,0.,1.),h=exp(-max(r-R,0.)/(40.+R*.10))*(1.-m); vec3 c=mix(a.rgb,b.rgb,m); c=1.-(1.-c)*(1.-vec3(1.,.66,.22)*h*.75*G.w); c=mix(c,vec3(.071,.039,.11),smoothstep(0.,.35,1.-abs(r-R-9.)/11.)*step(1.,R)); c=mix(c,vec3(1.,.80,.36),smoothstep(0.,.4,1.-abs(r-R-9.)/6.)*step(1.,R)); o0=vec4(c,mix(a.a,b.a,m)); return; }
+  if(KIND==2){ float sl=.28,x=f.x+(f.y-540.)*sl,E=mix(-G.x*400.,1920.+400.,G.x>0.?T:1.-T),d=G.x>0.?x-E:E-x; d=G.x>0.?(E-x):(x-E); vec2 o=vec2(G.x>0.?(T-1.):(1.-T),0.)*.22; vec4 q=texture(P1,uv-o); vec4 a2=texture(P0,uv-vec2(G.x*T*.10,0.)); float m=clamp(d/1.5+.5,0.,1.); vec3 c=mix(a2.rgb,q.rgb,m); float g=clamp((13.-abs(d))/1.5+.5,0.,1.); c=mix(c,vec3(.05,.03,.07),g); g=clamp((2.6-abs(abs(d)-13.))/1.5+.5,0.,1.); c=mix(c,vec3(.94,.71,.24),g*.9); o0=vec4(c,mix(a2.a,q.a,m)*(1.-g)); return; }
+  vec2 d=G.xy*(T-step(.5,T)); float L=abs(G.z)*.5; vec4 s=vec4(0); for(int i=0;i<24;i++){ vec2 q=uv-G.xy*(T+((float(i)+.5)/24.-.5)*G.z); vec2 k=floor(q); vec2 w=fract(q); vec2 e=abs(q-.5); s+=max(e.x,e.y)<.5?texture(P0,q):texture(P1,w); } o0=s/24.; }'''
