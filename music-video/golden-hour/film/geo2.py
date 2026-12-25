@@ -81,9 +81,10 @@ def headwear():
     r = np.random.default_rng(3); o = {}; v, f = ico(3); n = 1 + .07 * np.sin(v[:, :1] * 23) * np.sin(v[:, 1:2] * 21) * np.sin(v[:, 2:] * 25); a = v * n * [.182, .186, .168] + [0, .028, 1.838]; k = (a[:, 1] < -.095) & (a[:, 2] < 1.80); a[k, 1] = -.095 + (a[k, 1] + .095) * .15; o['afro'] = (a, f, 'hair', .20 + .75 * np.clip((v[:, 2] + v[:, 1] * .3 + .2), 0, 1) ** 2)
     a = v * [.124, .137, .128] + [0, -.008, 1.772]; a[:, 2] = np.maximum(a[:, 2], 1.748); a[:, 2] += .05 * np.clip((a[:, 2] - 1.83) / .07, 0, 1); o['beanie'] = (a, f, 'rib', np.where(a[:, 2] < 1.785, .34, .0))
     w, g = ico(2); a = w * n[:len(w)] * [.066, .066, .062] + [0, .075, 1.925]; o['bun'] = (a, g, 'hair', np.clip(.3 + .6 * w[:, 2], 0, 1))
-    P, F, T = [], [], []; m, h = 25, 11
-    for i in range(h):
-        t = i / (h - 1)
-        for j in range(m): u = -1 + 2 * j / (m - 1); an = math.pi / 2 + u * math.radians(128 - 10 * t); R = .121 + .020 * math.sin(math.pi * min(t * 1.1, 1)) + .022 * t + .006 * math.sin(j * 2.4) * t; P.append((R * math.cos(an) * 1.0, .0 + R * 1.10 * math.sin(an), 1.845 - .40 * t - .035 * math.cos(j * 1.7) * t)); T.append(.15 + .8 * t)
-    for i in range(h - 1): F += [(i * m + j, i * m + j + 1, (i + 1) * m + j + 1, (i + 1) * m + j) for j in range(m - 1)]
+    P, F, T = [], [], []; m = 25                                                  # long hair: a round crown, then the lengths
+    R0, Z0, H = .121, 1.815, .086; row = lambda R, half, z, val, c=0.: [(P.append(((R + .006 * math.sin(j * 2.4) * c) * math.cos(math.pi / 2 + (-1 + 2 * j / (m - 1)) * math.radians(half)), -.006 * (1 - c) + 1.10 * (R + .006 * math.sin(j * 2.4) * c) * math.sin(math.pi / 2 + (-1 + 2 * j / (m - 1)) * math.radians(half)), z - .035 * math.cos(j * 1.7) * c)), T.append(val)) for j in range(m)]
+    sm = lambda x: (lambda q: q * q * (3 - 2 * q))(min(max(x, 0.), 1.))
+    for ph in (4, 17, 31, 45, 59, 72, 82): a = math.radians(ph); row(R0 * math.sin(a), 128 + 52 * sm((66 - ph) / 40), Z0 + H * math.cos(a), .02 + .13 * ph / 90)
+    for i in range(11): t = i / 10; row(R0 + .020 * math.sin(math.pi * min(t * 1.1, 1)) + .022 * t, 128 - 10 * t, Z0 - .37 * t, .15 + .8 * t, t)
+    h = len(P) // m; F = [(i * m + j, i * m + j + 1, (i + 1) * m + j + 1, (i + 1) * m + j) for i in range(h - 1) for j in range(m - 1)]
     o['bob'] = (np.array(P), F, 'hair', np.array(T)); return o
