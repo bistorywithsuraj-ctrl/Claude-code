@@ -184,9 +184,11 @@ def echo(c, name, sf, fin=None, gaps=(10, 7, 4), cols=('#5b2bd0', '#e0317a', '#f
     """earlier poses hang behind him as flat colours"""
     if al <= 0: return
     if os.environ.get('ALT') and not all(any(a <= g < b for a, b, _ in Masks(name).P) for g in (max(int(sf) - max(gaps), 0), int(sf))): return
-    K = MK.setdefault(name, Masks(name)); [K.get(f) for f in range(max(int(sf) - max(gaps), 0), int(sf) + 1)]; M = F2(fin) @ np.diag([2., 2., 1.])
+    K = MK.setdefault(name, Masks(name)); lo = max([a for a, b, _ in K.P if a <= int(sf) < b] or [0])
+    while any(a < lo <= b for a, b, _ in K.P): lo = min(a for a, b, _ in K.P if a < lo <= b)      # first picture of this take: before the cut there is nothing to echo
+    [K.get(f) for f in range(max(int(sf) - max(gaps), lo), int(sf) + 1)]; M = F2(fin) @ np.diag([2., 2., 1.])
     for i, (g, h) in enumerate(zip(gaps, cols)):
-        if sf - g < 0: continue
+        if sf - g < lo: continue
         c.save(); c.concat(sk(np.array([[1, 0, dx[0] * g], [0, 1, dx[1] * g], [0, 0, 1.]]) @ M)); c.drawImage(sil(K.get(sf - g), h, 1.), 0, 0, SM, skia.Paint(Alphaf=al)); c.restore()
 # ---------------------------------------------------------------- pictures inside pictures
 def img(q, al=None):
