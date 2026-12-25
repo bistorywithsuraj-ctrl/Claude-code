@@ -180,16 +180,24 @@ def sil(m, col, a):
     q = np.empty((540, 960, 4), 'u1'); v = m.astype('u2'); r = [int(col[i:i + 2], 16) for i in (1, 3, 5)]
     for i in range(3): q[..., i] = v * r[i] // 255
     q[..., 3] = m; return skia.Image.fromarray(q)
-def echo(c, name, sf, fin=None, gaps=(10, 7, 4), cols=('#5b2bd0', '#e0317a', '#ffb52e'), al=.8, dx=(0., 0.)):
-    """earlier poses hang behind him as flat colours"""
+MINI = {}
+def mini(name, sf):
+    """the little sun on screen: x, y, radius, how far it stands in front of him (0..1)"""
+    if name not in MINI: MINI[name] = {k: v for k, v in np.load(f'cams/{name}_mini.npz').items()}
+    z = MINI[name]; t = np.arange(len(z['x'])) + int(z['f0']); x, y, r, d = (float(np.interp(sf, t, z[k])) for k in 'xyrd'); return x, y, r, min(max(d / .25 + .5, 0.), 1.)
+def echo(c, name, sf, fin=None, gaps=(10, 7, 4), cols=('#5b2bd0', '#e0317a', '#ffb52e'), al=.8, dx=(0., 0.), sun=False):
+    """earlier poses hang behind him as flat colours (sun: they make room for the little sun when it floats in front of him)"""
     if al <= 0: return
     if os.environ.get('ALT') and not all(any(a <= g < b for a, b, _ in Masks(name).P) for g in (max(int(sf) - max(gaps), 0), int(sf))): return
     K = MK.setdefault(name, Masks(name)); lo = max([a for a, b, _ in K.P if a <= int(sf) < b] or [0])
     while any(a < lo <= b for a, b, _ in K.P): lo = min(a for a, b, _ in K.P if a < lo <= b)      # first picture of this take: before the cut there is nothing to echo
     [K.get(f) for f in range(max(int(sf) - max(gaps), lo), int(sf) + 1)]; M = F2(fin) @ np.diag([2., 2., 1.])
+    if sun: c.saveLayer()
     for i, (g, h) in enumerate(zip(gaps, cols)):
         if sf - g < lo: continue
         c.save(); c.concat(sk(np.array([[1, 0, dx[0] * g], [0, 1, dx[1] * g], [0, 0, 1.]]) @ M)); c.drawImage(sil(K.get(sf - g), h, 1.), 0, 0, SM, skia.Paint(Alphaf=al)); c.restore()
+    if sun:
+        x, y, r, w = mini(name, sf); c.save(); c.concat(sk(F2(fin))); c.drawCircle(x, y, r * 2.7, skia.Paint(AntiAlias=True, BlendMode=skia.BlendMode.kDstOut, Shader=skia.GradientShader.MakeRadial((x, y), r * 2.7, [skia.Color4f(0, 0, 0, w).toColor(), skia.Color4f(0, 0, 0, w).toColor(), skia.Color4f(0, 0, 0, 0).toColor()], [0., .74, 1.]))); c.restore(); c.restore()
 # ---------------------------------------------------------------- pictures inside pictures
 def img(q, al=None):
     a = (q >> 8).astype('u1').copy()

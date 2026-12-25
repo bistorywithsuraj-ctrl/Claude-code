@@ -55,24 +55,43 @@ def vee(n=3, gap=1.45, y=8.2, dy=1.35, z=TOP + .02, lead=False):
         for i in range(m): o.append(dict(p=((i - (m - 1) / 2) * gap * (1.12 if r_ > 1 else 1.25), y + r_ * dy, z), rz=0., kind=5, off=-.02 * r_ + .015 * ((i * 7) % 3)))
     return o
 LIT = {'gold': dict(sunC=(-120, -430, 84), sunR=100, key=5.0, amb=1.08, rays=.45, haze=.2), 'dawn': dict(sunC=(60, -430, 110), sunR=118, key=5.3, amb=1.12, rays=.5, haze=.22, sky=DAWN), 'night': dict(sunC=(0, -430, -40), sunR=60, key=1.2, amb=.95, rays=0., haze=.18, sky=NIGHT, star=1.)}
+def disc(b, c, r0, r1, m, n=48, z=0., r=.5):
+    c = np.array(c, float); a = np.linspace(0, 2 * math.pi, n + 1); pt = lambda q, t: c + [q * math.cos(t), q * math.sin(t), z]
+    for i in range(n): b.face([pt(r0, a[i]), pt(r1, a[i]), pt(r1, a[i + 1]), pt(r0, a[i + 1])] if r0 > 0 else [pt(0, 0), pt(r1, a[i]), pt(r1, a[i + 1])], m, r)
+def ringwall(b, c, r, z0, z1, m, n=48):
+    c = np.array(c, float); a = np.linspace(0, 2 * math.pi, n + 1); [b.face([c + [r * math.cos(a[i]), r * math.sin(a[i]), z0], c + [r * math.cos(a[i + 1]), r * math.sin(a[i + 1]), z0], c + [r * math.cos(a[i + 1]), r * math.sin(a[i + 1]), z1], c + [r * math.cos(a[i]), r * math.sin(a[i]), z1]], m) for i in range(n)]
+def mixer(S, y):
+    """knobs and faders for the close shot"""
+    b = B(); z = TOP + 1.03
+    for i in range(3): b.box((-.135 + .135 * i, y - .23, z + .006), (.018, .15, .010), 'trim'); b.box((-.135 + .135 * i, y - .23 + (.03, -.035, .01)[i], z + .018), (.062, .028, .030), ('roofA', 'cream', 'shut')[i])
+    for i in range(3):
+        for j in range(2): q = v3(-.135 + .135 * i, y - .02 + .17 * j, z); disc(b, q, 0, .027, 'trim', 10, z=.022); ringwall(b, q, .027, 0., .022, 'trim', 10); b.box(q + [0, .010, .024], (.008, .024, .004), 'cream')
+    S.put(b)
+class Record:
+    """a small sun turning on the decks"""
+    def __init__(s, A, c, R, way=1): s.g = SunGeo(c, R, (0, -.004, 1.)); s.A, s.w, s.a = A, way, (0., 0.)
+    def set(s, t): s.a = (t, -t * .11 * s.w)
+    def mesh(s): return s.g.build(s.A.bands(s.a[0]) * .35, s.a[1], .0)
 def party(cam, lit='gold', b0=0.):
     def make(E, A):
-        top = cam == 'top'; dj = cam in ('front', 'dj', 'low', 'crane'); S = Scene(E, A, **{**LIT[lit], **dict(keep=lambda x, y: y < 0 or y > 21., sp=5.6, mis=2.1, hx=1.12, shn=7.5 if top else 6., ao=.8, flare=.4 if cam == 'back' and lit != 'night' else 0.), **(dict(yr=(-34, 40)) if top else {})}); plaza(S, dj=dj, strings=not top); nt = lit == 'night'; lead = v3(0, 7.6, TOP + .02); gl = []
+        top = cam == 'top'; dj = cam in ('front', 'dj', 'djc', 'low', 'crane'); S = Scene(E, A, **{**LIT[lit], **dict(keep=lambda x, y: y < 0 or y > 21., sp=5.6, mis=2.1, hx=1.12, shn=7.5 if top else 6., ao=.8, flare=.4 if cam == 'back' and lit != 'night' else 0.), **(dict(yr=(-34, 40)) if top else {})}); plaza(S, dj=dj, strings=not top); nt = lit == 'night'; lead = v3(0, 7.6, TOP + .02); gl = []
         if nt: nightlight(S, 1.7, .95); S.panel = .75; S.sun.hide = S.sun.off = True; gl = [S.glow('#ffae4a') for _ in range(3)]; S.popk = 1. if not top else 0.
         S.fill((.3, 1, -.35) if cam != 'back' else (-.3, -1, -.3), 2.3 if not nt else 1.7, '#b09aff' if not nt else '#8a6cff'); S.fill((-.7, .5, -.25) if cam != 'back' else (.5, -.8, -.25), 1.4 if not nt else 2.2, '#ff9a5a'); S.nearc = (0, 9.5, TOP + 1)
         if top: D = [dict(p=(lambda t, a=a: v3(1.95 * math.cos(a - t * .0055), 10. + 1.95 * math.sin(a - t * .0055), TOP + .04)), rz=(lambda t, a=a: math.degrees(a - t * .0055) + 90), look=k, off=0., sc=1.) for k, a in enumerate(np.arange(6) * math.pi / 3)] + [dict(p=(lambda t, a=a: v3(3.95 * math.cos(a + t * .0055), 10. + 3.95 * math.sin(a + t * .0055), TOP + .04)), rz=(lambda t, a=a: math.degrees(a + t * .0055) + 90), look=k + 3, off=4., sc=1.) for k, a in enumerate((np.arange(12) + .5) * math.pi / 6)]; lead = v3(0, 10., TOP + .02)
         elif cam == 'duo': D = [dict(p=(1.05, 7.75, TOP + .02), rz=-24., look=0, off=0.), dict(p=(-2.6, 10.6, TOP + .02), rz=8, look=2, kind=3), dict(p=(2.9, 11.2, TOP + .02), rz=-6, look=4, kind=2), dict(p=(.2, 12.0, TOP + .02), look=3, kind=1), dict(p=(-4.4, 12.4, TOP + .02), look=6, kind=2), dict(p=(4.9, 9.9, TOP + .02), look=7, kind=0)]; lead = v3(-.85, 7.5, TOP + .02)
         elif cam == 'dj': D = [dict(p=(x, y, TOP + .02), rz=180 + r_, look=k, kind=kd_, off=o) for k, (x, y, r_, kd_, o) in enumerate(((-2.2, 11.4, 6, 2, 0), (1.9, 11.7, -8, 2, .04), (-.4, 10.4, 0, 1, 0), (-3.6, 9.8, 8, 3, 0), (3.5, 9.9, -10, 1, 0), (.9, 9.2, -4, 2, .02), (-1.9, 8.6, 5, 1, .1)))]; lead = v3(0, 16.0, TOP + .02)
+        elif cam == 'djc': D = [dict(p=(x, y, TOP + .02), rz=180 + r_, look=k, kind=kd_, off=o) for k, x, y, r_, kd_, o in ((2, -.98, 14.40, 14, 2, 0), (4, 1.02, 14.45, -14, 2, .04))]; lead = v3(0, 15.84, TOP + .02); recs = [S.prop(Record(A, v3(q * .74, 15.10, TOP + 1.012), .225, q), 243) for q in (-1, 1)]; S.nearc = (0, 15.2, TOP + 1); rg = [S.glow('#ffb24a') for _ in range(2)]; mixer(S, 15.1)
         elif cam == 'back': D = [dict(p=(x, y, TOP + .02), look=k, kind=kd_, off=o) for k, (x, y, kd_, o) in enumerate(((-1.75, 8.3, 1, 0), (1.55, 8.1, 1, 0), (-3.3, 7.1, 2, 0), (3.2, 7.2, 1, .0), (-.2, 6.5, 2, .03), (-2.2, 5.5, 1, 0), (2.0, 5.4, 2, 0), (4.6, 5.9, 3, 0), (-4.8, 5.8, 1, 0)))]; lead = v3(.0, 9.4, TOP + .02)
         else: D = vee(3)
         if top: S.popk = 0.; suntile(S, (0, 10., TOP + .035), 5.0); S.fill((0, 0, -1), .5, '#ffb070')
         C = Crowd(S, D, full=cam == 'duo'); Sh = S.prop(ShardGeo(90, (-8, 3, TOP), (8, 16, TOP + 6), (.01, .02, .012)), 242)
         def fr(t):
             b = b0 + t / 12.; k = A.kick(t); u = t / 96.; S.beat(t, eq=.45, burst=.07 * k); Sh.set(t); S.glass = .55 + .45 * k if top else 1.
-            if cam == 'dj': P = {**STAND, 'chest': (16 + 4 * hit(b), 0, 6 * math.sin(math.pi * b / 2)), 'head': (12 + 13 * hit(b), 0, 8 * math.sin(math.pi * b / 2)), 'wl.L': (.12, -.36, -.27 + .02 * hit(b)), 'wl.R': (.10 + .06 * math.sin(math.pi * b), -.38, -.27), 'el.L': (1, .5, -.4), 'el.R': (1, .5, -.4), 'curl.L': .3, 'curl.R': .3}; P = blend(P, {**P, **UPR, 'head': (-6, 0, 0)}, ease((t % 96 - 52) / 8.) * (1 - ease((t % 96 - 90) / 6.))); S.pose(P, loc=lead, wind=(-.3, .4, .1), time=t / 24, ring=4 + 6 * k)
+            if cam == 'djc': [r_.set(t) for r_ in recs]; [g.update(pos=v3(q * .60, 15.18, TOP + 1.24), e=8. * (.8 + .5 * k)) for g, q in zip(rg, (-1, 1))]
+            if cam in ('dj', 'djc'): P = {**STAND, 'chest': (16 + 4 * hit(b), 0, 6 * math.sin(math.pi * b / 2)), 'head': (12 + 13 * hit(b), 0, 8 * math.sin(math.pi * b / 2)), 'wl.L': (.12, -.36, -.27 + .02 * hit(b)), 'wl.R': (.10 + .06 * math.sin(math.pi * b), -.38, -.27), 'el.L': (1, .5, -.4), 'el.R': (1, .5, -.4), 'curl.L': .3, 'curl.R': .3}; P = blend(P, {**P, **UPR, 'head': (-6, 0, 0)}, ease((t % 96 - 52) / 8.) * (1 - ease((t % 96 - 90) / 6.))); S.pose(P, loc=lead, wind=(-.3, .4, .1), time=t / 24, ring=4 + 6 * k)
             elif cam == 'back': P, z = jump(b); S.pose(blend(wave(b), P, .0), loc=lead, wind=(-.3, .4, .1), time=t / 24, ring=4 + 6 * k)
             else: S.pose(catch(b), loc=lead, R=RZ(16 if cam == 'duo' else 0), wind=(-.3, .4, .08), time=t / 24, pulse=.7 + 1.4 * k, ring=4 + 6 * k)
-            C.pose(t, b0); [g.update(pos=v3(x, y, TOP + 3.6), e=e_ * (1 + .25 * k)) for g, (x, y, e_) in zip(gl, ((-4.5, 7, 170), (4.5, 8, 170), (0, 12.5, 230)) if not top else ((-5, 10, 120), (5, 10, 120), (0, 10, 60)))]
+            C.pose(t, b0); [g.update(pos=v3(x, y, TOP + 3.6), e=e_ * (1 + .25 * k)) for g, (x, y, e_) in zip(gl, ((-4.5, 7, 170), (4.5, 8, 170), (0, 12.5, 230 if cam != 'djc' else 105)) if not top else ((-5, 10, 120), (5, 10, 120), (0, 10, 60)))]
             if cam == 'front': S.camera((-1.3 + 1.6 * u, 3.1 - .35 * u, TOP + 1.0 + .35 * u), (.10, 8.6, TOP + 1.16), 26, -2 + 3 * u)
             elif cam == 'low': S.camera((1.25 - .7 * u, 5.1, TOP + .22), (-.05, 8.6, TOP + 1.42), 21, 7 - 6 * u, near=.06)
             elif cam == 'crane': S.camera((4.6 - 4.6 * ease(u), 1.0 + .2 * u, TOP + 5.4 - 3.3 * ease(u)), (.2, 9.3, TOP + .95), 27, 5 - 5 * u)
@@ -80,6 +99,7 @@ def party(cam, lit='gold', b0=0.):
             elif top: S.camera((.0, 9.98, TOP + 13.2 - 1.6 * u), (0, 10., TOP), 27, 10 + 34 * u)
             elif cam == 'duo': S.camera((.45 - .5 * u, 3.7 + .25 * u, TOP + 1.18), (.08, 7.7, TOP + 1.20), 31, 2 - 4 * u)
             elif cam == 'dj': S.camera((-1.7 + 1.6 * u, 7.6 + .6 * u, TOP + 1.75), (.1, 16.2, TOP + 1.48), 29, -2 + 3 * u)
+            elif cam == 'djc': S.camera((-1.15 + 1.35 * u, 12.70 + .5 * u, TOP + 1.84), (.0, 15.75, TOP + 1.355), 27, -3.5 + 6 * u, near=.06)
             else: S.camera((-1.1 + 1.3 * u, 12.9 - .5 * u, TOP + 1.05 + .35 * u), (.0, 0., TOP + 2.7), 23, 2 - 3 * u)
         return S, fr
     return make
@@ -134,4 +154,4 @@ def climb(E, A):
             if i < 3: gl[i + 1].update(pos=m + v3(0, .4, .2), e=34.)
         y, z = p0[1], p0[2]; S.beat(t); S.lwave = (0., y - 80., 80. + 6., 6.); S.camera((.8 - 1.0 * u, y + 4.3, z + 2.9), (0, y - 1.9, z + 1.15), 28, -2 + 3 * u)
     return S, fr
-SHOTS = dict(F1.SHOTS); SHOTS.update({'pg_' + c: (party(c, 'gold'), 0, 96) for c in ('front', 'low', 'crane', 'side', 'top', 'duo', 'dj', 'back')}); SHOTS.update({'pn_' + c: (party(c, 'night'), 0, 96) for c in ('front', 'low', 'crane', 'side', 'top', 'duo', 'dj', 'back')}); SHOTS.update({'pd_' + c: (party(c, 'dawn'), 0, 96) for c in ('front', 'low', 'crane', 'side', 'top', 'duo', 'dj', 'back')}); SHOTS.update({'ns_' + c: (nstreet(c), 0, 96) for c in ('front', 'back', 'close')}); SHOTS.update(nightwave=(nightwave, 0, 96), roofs=(roofs, 0, 96), gift=(gift, 0, 96), climb=(climb, 0, 96))
+SHOTS = dict(F1.SHOTS); SHOTS.update({'pg_' + c: (party(c, 'gold'), 0, 96) for c in ('front', 'low', 'crane', 'side', 'top', 'duo', 'dj', 'back')}); SHOTS.update({'pn_' + c: (party(c, 'night'), 0, 96) for c in ('front', 'low', 'crane', 'side', 'top', 'duo', 'dj', 'back')}); SHOTS.update({'pd_' + c: (party(c, 'dawn'), 0, 96) for c in ('front', 'low', 'crane', 'side', 'top', 'duo', 'dj', 'back')}); SHOTS['pn_djc'] = (party('djc', 'night'), 0, 96); SHOTS.update({'ns_' + c: (nstreet(c), 0, 96) for c in ('front', 'back', 'close')}); SHOTS.update(nightwave=(nightwave, 0, 96), roofs=(roofs, 0, 96), gift=(gift, 0, 96), climb=(climb, 0, 96))

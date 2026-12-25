@@ -235,10 +235,10 @@ def wall():
             q = dict(s=new, a=0, q=cell(i, j), full=True, beat=0., lo=True, on=t if k else (3662 if i in (0, 1) and j in (0, 1) else 3690), off=3760, mv=lambda z, j=j: (0., j * (PITCH(z) - 1080))); cur[(i, j)] = (q, new); o.append(q)
     return o
 shot(3648, Board(3648, 3752, wall(), mos), fin=dict(WAMT=0.))
-shot(3744, 'pn_side', a=0, tr=('zoom', 4, 4, dict(G=(960, 520, 1.1))), fin=punch(3744, .014)); shot(3792, 'pn_low', a=48, fin=punch(3792, .014)); shot(3840, 'pn_crane', a=0, tr=('whip', 4, 3, dict(G=(-1., 0., 0, 0))), fin=punch(3840, .012)); shot(3888, 'pn_duo', a=48, fin=punch(3888, .014)); shot(3912, 'pn_dj', a=66, fin=punch(3912, .014)); shot(3936, 'pn_back', a=0, fin=punch(3936, .012))
+shot(3744, 'pn_side', a=0, tr=('zoom', 4, 4, dict(G=(960, 520, 1.1))), fin=punch(3744, .014)); shot(3792, 'pn_low', a=48, fin=punch(3792, .014)); shot(3840, 'pn_crane', a=0, tr=('whip', 4, 3, dict(G=(-1., 0., 0, 0))), fin=punch(3840, .012)); shot(3888, 'pn_duo', a=48, fin=punch(3888, .014)); shot(3912, 'pn_djc', a=48, fin=punch(3912, .014)); shot(3936, 'pn_back', a=0, fin=punch(3936, .012))
 # =============================================================== bridge: weightless
 shot(4032, 'dream_orbit', a=0, tr=('fade', 14, 8), fin=dict(SC=1.012)); shot(4152, 'dream_close', a=0, tr=('fade', 6, 6), fin=dict(SC=1.012)); shot(4224, 'wh_ride', a=0, tr=('fade', 6, 6), fin=dict(SC=1.012)); shot(4320, 'throw', a=0, tr=('fade', 7, 7), fin=dict(SC=1.012))
-O += [(4032, 4152, lambda c: echo(c.B(), 'dream_orbit', c.sf, c.fin, gaps=(24, 16, 8), al=.55 * ez((c.f - 4040) / 20.)))]
+O += [(4032, 4152, lambda c: echo(c.B(), 'dream_orbit', c.sf, c.fin, sun=True, gaps=(24, 16, 8), al=.55 * ez((c.f - 4040) / 20.)))]
 @over(4322, 4380)
 def c6(c): cap(c.L(), '5:58 AM', 78, 168, c.f - 4326, 50, 44, 'gold', 8); cap(c.L(), 'TIME TO GIVE IT BACK.', 78, 244, c.f - 4332, 44, 36, 'cream', 9)
 # =============================================================== final: the new day
