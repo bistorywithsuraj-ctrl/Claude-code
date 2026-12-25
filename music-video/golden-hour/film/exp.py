@@ -4,7 +4,7 @@ import sys, os, json, glob, subprocess as sp, time
 # The beat of the released song starts about 0.08 s after 0:00 and the song lasts 218.84 s. So the film waits 2 frames and holds its last black
 # picture for 18 frames: 5252 frames, and the original song file fits under it from 0:00.
 HEAD, TAIL = 2, 18
-PART = dict(A=(-HEAD, 912), B=(912, 1344), C=(1344, 2112), D=(2112, 2880), E=(2880, 3264), F=(3264, 4032), G=(4032, 4608), H=(4608, 5232 + TAIL)); O = 'out/part_%s.mp4'
+PART = dict(A=(-HEAD, 912), B=(912, 1284), B2=(1284, 1344), C=(1344, 1560), C2=(1560, 1608), C3=(1608, 1728), C4=(1728, 2112), D=(2112, 2880), E=(2880, 3264), F=(3264, 4032), G=(4032, 4608), H=(4608, 5232 + TAIL)); O = 'out/part_%s.mp4'
 def have(d='plates'):
     o = {}
     for p in glob.glob(d + '/*.json'):

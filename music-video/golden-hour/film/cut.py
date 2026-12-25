@@ -4,6 +4,7 @@ os.environ.setdefault('THREADS', '1')
 import numpy as np, skia, fx
 from scene import Eng, compose, Audio, mgl
 ez = lambda t: (lambda t: t * t * (3 - 2 * t))(min(max(t, 0.), 1.)); eo = lambda t, p=3: 1 - (1 - min(max(t, 0.), 1.)) ** p; W, H = 1920, 1080
+LUMV = np.array([.2126, .7152, .0722], 'f4')
 def ring(t, amp, n=9., per=5.5): return 0. if t < 0 else amp * math.exp(-t / (n / 3.)) * math.sin(2 * math.pi * t / per) * min(t / 1.5, 1.)
 ALT = os.environ.get('ALT', '')                                       # preview only: folder with single test frames
 class Clip:
@@ -55,11 +56,12 @@ class Cut:
         c = s.C.get(n) or s.C.setdefault(n, Clip(n, s.d)); c.last = s.now; return c
     def open(s):
         import engine, post2; engine.PO.FINAL, engine.PO.TRANS = post2.FINAL, post2.TRANS; s.E = E = Eng(W, H, edit=True); s.A = Audio(s.audf); s.up = [E.c.texture((W, H), 4, dtype='nu2') for _ in range(2)]; [setattr(t, 'filter', (mgl.LINEAR, mgl.LINEAR)) for t in s.up]; [setattr(t, a, False) for t in s.up for a in ('repeat_x', 'repeat_y')]
+    lum = [0., 0.]
     def tex(s, i, e, f):
         if isinstance(e['s'], str): q, m = s.clip(e['s']).get(round(s.srcf(e, f)))
         else: q, m = e['s'].draw(s, f)
         if 'popin' in e: a, b = e['popin']; q = q.copy(); q[:a, :, 3] = 0; q[b:, :, 3] = 0                                          # rows in which he may break out of the picture
-        s.up[i].write(np.ascontiguousarray(q[::-1]).tobytes()); return s.up[i], m
+        s.lum[i] = float((q[138:942:8, ::8, :3] @ LUMV).mean()) / 65535.; s.up[i].write(np.ascontiguousarray(q[::-1]).tobytes()); return s.up[i], m
     def frame(s, f):
         if s.E is None: s.open()
         s.now = f; [(c.close(), c.c.clear()) for c in s.C.values() if c.p and abs(f - getattr(c, 'last', f)) > 3]
@@ -71,8 +73,9 @@ class Cut:
             if k == 4: G = (G[0] / W, 1 - G[1] / H, G[2], 6 * t * (1 - t) / (tr[1] + tr[2]) * .6)
             E.full(E.p['TRANS'], E.pf, dict(P0=t0, P1=t1), RES=(float(W), float(H)), PXS=1., KIND=k, T=float(T), G=tuple(map(float, G))); tx = E.pic; m = m1 if t > .5 else m0; F0 = g(p.get('fin'))
             fin = {k_: (tuple(np.array(F0.get(k_, d)) * (1 - mv) + np.array(fin.get(k_, d)) * mv) if isinstance(d, tuple) else F0.get(k_, d) * (1 - mv) + fin.get(k_, d) * mv) for k_, d in dict(SC=1., ROT=0., OFS=(0., 0.), LIFT0=0., WIN=(0., 138., 1920., 942.), WAMT=1., FADE=0., WSAT=1., VIG=.32, SAT=1.10).items()}
+            if k == 4: now = float((np.frombuffer(E.pf.read(components=4, dtype='f2'), 'f2').reshape(H, W, 4)[H - 942:H - 138:8, ::8, :3].astype('f4') @ LUMV).mean()); fin['GAIN'] = float(np.clip(((s.lum[0] * (1 - mv) + s.lum[1] * mv) / max(now, 1e-3)) ** .8, .6, 1.5))      # a dive into the sun must not flash: brightness goes evenly from one picture to the other
         else: tx, m = s.tex(0, e, f)
-        fin.setdefault('WSAT', 1.); L = [None, None]; c = type('C', (), {})(); c.f, c.m, c.k, c.cut, c.e, c.fin = f, m, s.A.kick(f), s, e, fin; c.sf = s.srcf(e, f) if isinstance(e['s'], str) else f; c.B = lambda: s._l(L, 0); c.L = lambda: s._l(L, 1)
+        fin.setdefault('WSAT', 1.); fin.setdefault('GAIN', 1.); L = [None, None]; c = type('C', (), {})(); c.f, c.m, c.k, c.cut, c.e, c.fin = f, m, s.A.kick(f), s, e, fin; c.sf = s.srcf(e, f) if isinstance(e['s'], str) else f; c.B = lambda: s._l(L, 0); c.L = lambda: s._l(L, 1)
         for o in s.O:
             if o[0] <= f < o[1]: s.blurred(c, o[2], o[3], L) if len(o) > 3 else o[2](c)
         return compose(E, L, fin, tx)
