@@ -45,14 +45,20 @@ def rings1(c): u = ez((c.f - 296) / 10.); L = c.B(); m = c.m['cupL']; u > 0 and 
 shot(336, 'face_gold', fin=punch(336, .008))
 shot(384, 'st_back', tr=('iris', 7, 3, spot('lensR')), fin=punch(384, .008))
 shot(480, 'st_feet', a=0, fin=punch(480, .010)); shot(504, 'st_front', a=0, fin=punch(504, .008)); shot(576, 'st_over', a=0, fin=punch(576, .008)); shot(624, 'wall_walk', a=0, fin=punch(624, .006), tr=('slide', 5, 4, dict(G=(1., 0, 0, 0))))
+# "... before the" is painted on the wall behind him
+@over(698, 720)
+def w_before(c):
+    f = c.f; A = track('wall_walk').A(c.sf, c.fin); B = c.B(); R_ = v3(1, 0, 0); x = .0
+    pop = lambda t: dict(al=0.) if t <= -2 else dict(sc=1 + .55 * math.exp(-(t + 2) / 2.2) * math.cos((t + 2) * .8), al=min(1., (t + 2) / 2.))
+    word(B, A, 'BEFORE', v3(x, 1.96, 27.06), R_, UP, .51, 'white', depth=.12, each=lambda i, n: pop(f - (701 if i < 2 else 707)), n=7); word(B, A, 'THE', v3(x + 0., 1.96, 26.30), R_, UP, .51, 'white', depth=.12, each=lambda i, n: pop(f - 714), n=7)
 # blue turns into grey - the colour leaves the world, he keeps his
 def grey(f): return 1 - .88 * ez((f - 795) / 24.)
 shot(720, 'face_grey', a=0, fin=lambda f: dict(SC=1.012, WSAT=1 - .70 * ez((f - 746) / 28.))); shot(792, 'greywave', a=16, fin=lambda f: dict(SC=1.012, WSAT=grey(f)), tr=('iris', 7, 3, spot('lensR')))
-@over(716, 796)
+@over(720, 796)
 def w_blue(c):
     f = c.f; B, L = c.B(), c.L()
     if f >= 785: hole(c, 792, 7, 3, c.cut.clip('face_grey').get(min(f - 720, 71))[1]['lensR'])
-    g = ez((f - 748) / 22.); title2(B, 'BLUE', 318, 420, 236, -5, f - 720, c.k, mst('blue', 'grey', g)); fx.box(L, 'TURNS', 262, 622, 80, 3, f - 733, c.k, seed=31, style='ink'); fx.box(L, 'INTO', 430, 748, 66, -3, f - 745, c.k, seed=32, style='cream'); title2(L, 'GREY', 1590, 858, 204, -4, f - 762, c.k, 'grey')
+    g = ez((f - 748) / 22.); fx.box(L, 'BEFORE THE', 300, 232, 58, -5, f - 690, c.k, seed=33, style='cream'); title2(B, 'BLUE', 344, 420, 232, -5, f - 720, c.k, mst('blue', 'grey', g)); fx.box(L, 'TURNS', 262, 622, 80, 3, f - 733, c.k, seed=31, style='ink'); fx.box(L, 'INTO', 430, 748, 66, -3, f - 745, c.k, seed=32, style='cream'); title2(L, 'GREY', 1590, 858, 204, -4, f - 762, c.k, 'grey')
 shot(828, 'st_upb', a=0, fin=dict(SC=1.012, WSAT=.12)); shot(852, 'st_up', a=0, fin=dict(SC=1.012, WSAT=.12)); shot(876, 'runfront', a=0, fin=dict(SC=1.012, WSAT=.12))
 def row(W_, h, gap=.42, tr=.03):
     """middles of the words of one line, in metres, first word at the left end"""
@@ -62,13 +68,13 @@ def row(W_, h, gap=.42, tr=.03):
 @over(790, 828)
 def w_dont(c):
     """the words come up out of the grey sea where the sun went down"""
-    f = c.f; A = track('greywave').A(c.sf, c.fin); L = c.L(); y0 = -62.; h = 7.0; W4 = ("DON'T", 'LET', 'THE', 'MOMENT'); X4 = row(W4, h)[0]
+    f = c.f; A = track('greywave').A(c.sf, c.fin); L = c.L(); y0 = -92.; h = 8.8; W4 = ("DON'T", 'LET', 'THE', 'MOMENT'); X4 = row(W4, h)[0]
     for t, f0, x in zip(W4, (797, 804, 808, 812), X4):
-        x = 4.2 - x
+        x = 3.4 - x
         e = eo((f - f0 + 3) / 11., 2.6)
         if e <= 0: continue
         o = v3(x, y0, 0); each = lambda i, n: dict(dz=-(1 - e) * h * 1.3 + .10 * math.sin(f * .16 + i * .8 + x), turn=2.2 * math.sin(f * .09 + i)); mirror(L, A, t, o, RX, UP, h, 0., f, '#ffb63a', .42 * e, 6., each=each); L.save(); above(L, A, o, RX); word(L, A, t, o, RX, UP, h, 'gold', depth=.26, each=each, n=9); L.restore()
-@over(826, 876)
+@over(828, 876)
 def w_slip(c):
     f = c.f; t = f - 829; q = max(0., t - 5); B = c.B()
     title2(B, 'SLIP', 420 + 2.2 * q, 400 + .42 * q * q, 250, -4 + 1.25 * q, t, c.k, 'gold', al=1 - ez((f - 846) / 6.)); u = f - 841
@@ -111,17 +117,17 @@ def w_drift(c):
                 e = eo((f - f0 + 3) / 12., 2.6)
                 if e <= 0: continue
                 o = v3(x - dx, y, 0); b = .10 * math.sin(f * .085 + ph); each = lambda i, n: dict(dz=z * h + b - (1 - e) * h * (1.4 + z), roll=1.6 * math.sin(f * .07 + ph)); z == 0 and mirror(L, A, t, o, RX, UP, h * sz, 0., f, '#5a1a4a', .5 * e * go, 5., each=each); L.save(); above(L, A, o, RX); word(L, A, t, o, RX, UP, h * sz, 'white', depth=.30, each=each, n=9, al=go); L.restore()
-    raft(((1.14, .60, ("WE'RE",), (1157,)), (0., 1., ('DRIFTING',), (1160,))), 13.5, y, 2.3, 0.)
-    far = eo((f - 1167) / 14., 2.6); X = 4.9 - .030 * (f - 1170)
-    if far > 0: o = v3(X, y - 22 - .10 * (f - 1170), 0); each = lambda i, n: dict(dz=.12 * math.sin(f * .08 + 1) - (1 - far) * 5.); mirror(L, A, 'OUT', o, RX, UP, 3.0, 0., f, '#5a1a4a', .45 * far * go, 4., each=each); L.save(); above(L, A, o, RX); word(L, A, 'OUT', o, RX, UP, 3.0, 'white', depth=.30, each=each, n=8, al=go); L.restore()
+    raft(((1.14, .60, ("WE'RE",), (1157,)), (0., 1., ('DRIFTING',), (1160,))), 13.5, y, 2.05, 0.)
+    far = eo((f - 1167) / 14., 2.6); X = 3.6 - .030 * (f - 1170)
+    if far > 0: o = v3(X, y - 22 - .10 * (f - 1170), 0); each = lambda i, n: dict(dz=.12 * math.sin(f * .08 + 1) - (1 - far) * 5.); mirror(L, A, 'OUT', o, RX, UP, 2.75, 0., f, '#5a1a4a', .45 * far * go, 4., each=each); L.save(); above(L, A, o, RX); word(L, A, 'OUT', o, RX, UP, 2.75, 'white', depth=.30, each=each, n=8, al=go); L.restore()
     raft(((1.14, .60, ('WHERE', 'THE'), (1184, 1194)), (0., 1., ('OCEAN', 'ENDS'), (1198, 1213))), -15.7, y - 3., 2.0, 1.7, .56)
 @over(1250, 1288)
 def w_breaks(c):
     f = c.f; L = c.L()
     if f >= 1284: return
     fx.box(L, 'WHERE', 236, 262, 84, -5, f - 1256, c.k, seed=41); fx.box(L, 'THE', 470, 306, 60, 3, f - 1263, c.k, seed=42, style='ink'); title2(L, 'DAY', 330, 470, 210, -5, f - 1266, c.k); t = f - 1270
-    if t > -3: e = 0. if t < 3 else .50 * (1 - math.exp(-(t - 3) / 6.)) + .012 * (t - 3); q = fx.spring(t + 3.); broken(c.B(), 'BREAKS', 1405, 806, 184 * max(q, .02), -4, e, spread=1.05) if t >= 3 else title2(c.B(), 'BREAKS', 1405, 806, 184, -4, t, c.k)
-@over(1282, 1348)
+    if t > -3: e = 0. if t < 3 else .50 * (1 - math.exp(-(t - 3) / 6.)) + .012 * (t - 3); q = fx.spring(t + 3.); broken(c.B(), 'BREAKS', 1496, 806, 158 * max(q, .02), -4, e, spread=1.05) if t >= 3 else title2(c.B(), 'BREAKS', 1496, 806, 158, -4, t, c.k)
+@over(1284, 1348)
 def w_bends(c):
     """one line of words over the horizon - and it bends with the town"""
     f = c.f; t = f - 1284

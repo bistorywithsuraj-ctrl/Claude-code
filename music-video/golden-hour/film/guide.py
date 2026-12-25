@@ -35,6 +35,8 @@ cut = lambda x, a, e: x * env([(0, 0), (a - 1e-4, 0), (a, 1), (e - 1e-4, 1), (e,
 seg = lambda x, a, e: x[a * BAR:e * BAR + PRE]
 lay(out, seg(sweep(D, [(0, 180), (4, 700)]), 0, 4), 0, .8)
 lay(out, seg(sweep(V, [(4, 900), (12, 12000), (15, 16000)]), 4, 15), 4, .9)
+if os.path.exists(W + 'apple.wav'):                                      # the second public preview starts 2.985 s earlier: "... before the" (bars 13.5 - 15)
+    ap = rd('apple.wav'); i0 = round((2.9848 + st - 3.) * SR) - PRE; q = ap[i0:i0 + PRE + 3 * SR + PRE]; a = round(13.5 * BAR); f = np.ones((len(q), 1)); f[:PRE, 0] = np.linspace(0, 1, PRE); out[a:a + len(q)] = out[a:a + len(q)] * (1 - f) + q * f
 lay(out, bar(mix, 0, 15), 15)
 lay(out, seg(D, 30, 44), 30)
 lay(out, seg(sweep(V, [(44, 420), (50, 1500), (60, 14000)]), 44, 60), 44, .95)

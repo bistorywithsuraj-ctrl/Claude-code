@@ -93,7 +93,7 @@ if __name__ == '__main__':
         for j, a in enumerate(range(f0, f1, ch)):
             if j % P != k: continue
             while a > f0 + ch * P * 2 and not os.path.exists(f'{sh}/{a - ch * P * 2:06d}.gone'): time.sleep(.05)
-            h = open(f'{sh}/{a:06d}.tmp', 'wb'); [h.write(C.frame(f).tobytes()) for f in range(a, min(a + ch, f1))]; h.close(); os.replace(f'{sh}/{a:06d}.tmp', f'{sh}/{a:06d}.raw')
+            h = open(f'{sh}/{a:06d}.tmp', 'wb'); [h.write(C.frame(min(max(f, 0), C.n - 1)).tobytes()) for f in range(a, min(a + ch, f1))]; h.close(); os.replace(f'{sh}/{a:06d}.tmp', f'{sh}/{a:06d}.raw')
     else:
         C = importlib.import_module(sys.argv[1]).CUT; import cv2
         if sys.argv[2] == 'still': [cv2.imwrite(f'out/{sys.argv[1]}_{f:05d}.png', C.frame(f)[..., ::-1]) for f in map(int, sys.argv[3].split(','))]
