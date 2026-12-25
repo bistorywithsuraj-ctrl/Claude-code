@@ -12,6 +12,9 @@ class Audio:
     def kick(s, t):
         """soft pulse: rises over ~2 frames, falls over ~half a beat; never a one-frame flash"""
         u = (t - s.off + 1.2) % s.per; return min(u / 2.2, 1.) ** 1.5 * math.exp(-max(u - 2.2, 0) / 4.6) * s.level(t)
+    def swing(s, t):
+        """for big things like houses: up in 4 frames, down in 8, highest just after the beat, so that they swing and never jump"""
+        u = (t - s.off + 2.6) % s.per * 12. / s.per; e = lambda q: q * q * (3 - 2 * q); return (e(u / 4.5) if u < 4.5 else 1 - e((u - 4.5) / 7.5)) * s.level(t)
 SKYD = dict(p=(0, .07, .17, .32, .50, .70, 1.), c=('#ffe9a0', '#ffc653', '#ff9331', '#f2602a', '#c43a4a', '#7a2f78', '#33246e'), g=1., a0='#a05a72', a1='#5a63d8', fw='#ff9a3c', fc='#6a3f9e', rayc='#ff9c38', blo='#ff8a35')
 CFGD = dict(mis=2.4, blur=0., wrap=2.2, envl=1., rays=.45, haze=.16, hx=1., bloom=1., fogd=190., ao=1.1, dot=10.5, dotk=1., hat=1., ink=1., bounce=.10, lens=0., lcr=9., ray=1., zf=None, star=0.)
 class Prop:
@@ -89,7 +92,9 @@ class Scene:
             for m in s.houses:
                 I = m.base
                 if b['eq']:
-                    I = I.copy(); l = I[:, [3, 7]]; d = np.hypot(l[:, 0], l[:, 1] + 10); ph = f - d * .055; k = np.array([s.A.kick(max(q, 0.)) for q in ph]) * b['eq'] * (.55 + .9 * bands[np.abs(l[:, 0] * 7 + l[:, 1] * 3).astype(int) % 10]); q = 1 - .14 * k; I[:, [0, 1, 4, 5]] *= q[:, None]; I[:, 10] *= 1 + .50 * k
+                    I = I.copy(); l = I[:, [3, 7]]; d = np.hypot(l[:, 0], l[:, 1] + 10); ph = f - d * .055; a = b['eq'] * (.55 + .9 * bands[np.abs(l[:, 0] * 7 + l[:, 1] * 3).astype(int) % 10])
+                    lim = s.cfg.get('sway', 30.) * np.linalg.norm(I[:, [3, 7, 11]] - s.cam.loc, axis=1) * 36. / s.cam.lens / (960. * np.abs(I[:, 10]) * m.hi[2]); a = a / np.sqrt(1 + (a / lim) ** 2)      # never more than about 30 px on the screen, however near a house is
+                    k = np.array([s.A.swing(max(q, 0.)) for q in ph]) * a; q = 1 - .14 * k; I[:, [0, 1, 4, 5]] *= q[:, None]; I[:, 10] *= 1 + .50 * k
                 m.cur = I
         for p in s.props: p.up()
     def frame(s, fr, f, N=8, shutter=.5, layers=(None, None), fin=None, raw=False, info=None):
@@ -123,7 +128,7 @@ class Scene:
         vis = s.cull(cm)
         E.rfb.use(); E.rfb.clear(0, 0, 0, 0, depth=1.)
         if s.sea:
-            R = np.diag([1., 1., -1., 1.]); w0 = -.12; R[2, 3] = 2 * w0; VP = cm.VP @ R; eye = cm.loc * [1, 1, -1] + [0, 0, 2 * w0]; fl = np.array([.62, .20, .10], 'f4')
+            R = np.diag([1., 1., -1., 1.]); w0 = getattr(s, 'w0', -.12); R[2, 3] = 2 * w0; VP = cm.VP @ R; eye = cm.loc * [1, 1, -1] + [0, 0, 2 * w0]; fl = np.array([.62, .20, .10], 'f4')
             for p in (E.rpw, E.rph): E.U(p, VP=VP, EYE=eye.astype('f4'), ZCLIP=w0 + .02, FOGL=fl)
             for m, I in s.cull(None): m.inst(I); m.draw(E.rpw)
             for p in s.props:

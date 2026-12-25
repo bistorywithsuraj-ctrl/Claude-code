@@ -9,7 +9,7 @@ def s2(E, A):
     pos = np.array([.35, 40.55, z + .02]); S.fill((-.25, -1, -.45), 1.9, '#9a86ff'); Bd = S.prop(BirdGeo(18, (-20, -40, 44), (22, 12, 9), 3), 241); Sh = S.prop(ShardGeo(90, (-6, 33, z + .2), (6, 46.5, z + 5.2), (.012, .035, .006)), 242)
     def fr(t):
         u = (t - 24) / 24.; k = A.kick(t); P = keys([(0, STAND), (.66, STAND), (.98, CROUCH, inn)], u); P = {**P, 'head': (P['head'][0] + 6 * k, P['head'][1], P['head'][2])}
-        S.pose(P, loc=pos, wind=(-.25, .75, .12), time=t / 24, pulse=.6 + 1.4 * k, ring=4 + 5 * k); S.beat(t, eq=.8, burst=.06 * k); Bd.set(t); Sh.set(t); q = out(u, 2.); c = pos + np.array([1.5 - .75 * q, 6.9 - 2.9 * q, 1.75 - .45 * q]); S.camera(c, pos + np.array([.15, -8, 1.95 + .25 * q]), 23, 3.5 - 2.5 * u)
+        S.pose(P, loc=pos, wind=(-.25, .75, .12), time=t / 24, pulse=.6 + 1.4 * k, ring=4 + 5 * k); S.beat(t, eq=.6, burst=.06 * k); Bd.set(t); Sh.set(t); q = out(u, 2.); c = pos + np.array([1.5 - .75 * q, 6.9 - 2.9 * q, 1.75 - .45 * q]); S.camera(c, pos + np.array([.15, -8, 1.95 + .25 * q]), 23, 3.5 - 2.5 * u)
     return S, fr
 def s1(E, A):
     S = Scene(E, A, sea=False, keyC=(-300, -330, 150), key=5.2, amb=.95, mis=3.2, blur=2.6, wrap=4., envl=.55, rays=0., haze=.10, zf=.95, lens=1., lcr=11., ao=.25, shn=.8, dot=9.); S.sun.hide = True; S.fill((.6, .9, -.2), 1.1, '#8f7bff'); S.fill((-.75, -.9, -.25), 2.3, '#ff9152'); pos = np.array([2., 14., TOP + 6]); b = B(); q = pos
@@ -44,7 +44,7 @@ def s4a(E, A):
     S = Scene(E, A, sunC=(4, -430, 48), sunR=104, key=5.2, amb=1.1, hill=.45, sp=5.7, yr=(-34, 62), side=lambda x, y: .5 * bay(x * .8, y), rays=.6, flare=.62, flareL=460., mis=2.2); S.fill((-.3, -1, -.55), 2.1, '#9a86ff'); Bd = S.prop(BirdGeo(24, (-8, 0, 34), (30, 22, 7), 12), 241); Sh = S.prop(ShardGeo(150, (-7, 38, 24), (7, 62, 34), (0, .05, .015)), 242)
     def fr(f):
         t = (f - 96) / 24.; path = lambda q: np.array([.3, 58. - 11. * q, 30.1 + 1.9 * math.sin(math.pi * (.30 + .55 * q)) - 2.2 * q]); P = keys([(0, {**GLIDE, 'wl.L': (.42, .20, .34), 'wl.R': (.42, .16, .38)}), (.55, GLIDE), (1, blend(GLIDE, REACH, .85))], t); b_ = .02 * math.sin(f * .5); k = A.kick(f); p = path(t); S.pose({**P, 'ankle.L': (P['ankle.L'][0], P['ankle.L'][1] + b_, P['ankle.L'][2])}, loc=p, R=RZ(4) @ rot((0, 1, 0), math.radians(-9 + 14 * t)), wind=(-.1, 1.05, .25), time=f / 24, pulse=.7 + 1.5 * k, ring=6)
-        S.beat(f, eq=.8, burst=.06 * k); Bd.set(f); Sh.set(f); S.camera(p + np.array([-.95 + .9 * t, 3.55 - .55 * t, 2.05 - .35 * t]), p + np.array([.15, -7., .10 + .30 * t]), 20, 8 - 13 * t)
+        S.beat(f, eq=.6, burst=.06 * k); Bd.set(f); Sh.set(f); S.camera(p + np.array([-.95 + .9 * t, 3.55 - .55 * t, 2.05 - .35 * t]), p + np.array([.15, -7., .10 + .30 * t]), 20, 8 - 13 * t)
     return S, fr
 def s4b(E, A):
     S = Scene(E, A, sunC=(0, -430, 118), sunR=70, key=5.2, amb=1.1, mis=2.8, rays=.75, blur=1.2, wrap=6., zf=.34, ao=.12, shn=1.2, dot=9.); S.fill((-.25, -1, -.5), .62, '#a690ff'); S.fill((.5, -1, -.25), 1.35, '#ffa468'); S.fill((-1, .42, -.22), 6.4, '#ffba55'); S.fill((1, .42, -.10), 5.0, '#ffa04a'); gl = S.glow(); pos = np.array([0, 10., 44.]); Sh = S.prop(ShardGeo(130, (-3, 3, 43), (3, 9.6, 48), (0, 0, .004), size=(.006, .030)).explode(), 242); S.H.show(('skin', 'jacket', 'cuffL')); core = S.prop(CoreGeo(), 243)
@@ -58,8 +58,8 @@ def p1(E, A):
     def fr(f): k = A.kick(f); b = (f - 144) / 12.; S.pose({**STAND, 'head': (-2 + 13 * k, 4 * math.sin(math.pi * b), 2), 'chest': (4 * k, 0, 0)}, loc=pos, wind=(.3, .7, .1), time=f / 24, ring=3 + 9 * k); S.beat(f, burst=.06 * k); S.camera(pos + np.array([1.62, -.02, 1.75]), pos + np.array([.02, -.075, 1.70]), 60, -5 + 3 * math.sin(b), near=.05)
     return S, fr
 def p2(E, A):
-    S = Scene(E, A, hero=False, key=5., amb=1.0, rays=0., haze=.25, mis=1.8); S.fill((-.3, .9, -.4), .8, '#9a86ff'); S.shc = (0, 10, 10); S.shr = 95.
-    def fr(f): S.beat(f, eq=1.9); u = (f - 144) / 48.; S.camera((1 - 3 * u, -70 + 5 * u, 14 + 1.5 * u), (0, 20, 20), 40, 4)
+    S = Scene(E, A, hero=False, key=5., amb=1.0, rays=0., haze=.25, mis=1.8, sway=85.); S.fill((-.3, .9, -.4), .8, '#9a86ff'); S.shc = (0, 10, 10); S.shr = 95.
+    def fr(f): S.beat(f, eq=1.5); u = (f - 144) / 48.; S.camera((1 - 3 * u, -70 + 5 * u, 14 + 1.5 * u), (0, 20, 20), 40, 4)
     return S, fr
 def p3(E, A):
     S = Scene(E, A, sunC=(-138, -430, 66), sunR=112, key=5., amb=1.1, keep=lambda x, y: y < 2, rays=.45, hx=1.4, mis=2.2, flare=.3); b = B(); rng = np.random.default_rng(31); terrace(b, -9.4, 4.6, 5., 11.4, TOP, rng, .85); planter(b, (-5.9, 5.6, TOP), rng, 1.1); planter(b, (3.9, 5.5, TOP), rng, 1.); lights(b, (-8.8, 5.1, TOP + 3.0), (4.4, 5.1, TOP + 3.2), 24, .9, .06); b.box((-8.8, 5.1, TOP + 1.5), (.07, .07, 3.1), 'trim'); b.box((4.4, 5.1, TOP + 1.6), (.07, .07, 3.2), 'trim'); S.put(b); S.fill((-.3, -1, -.3), 3.0, '#b49cff'); S.fill((.5, -.8, -.25), 1.8, '#ff9a5a')

@@ -60,7 +60,7 @@ def solo(cam, sky=None, move=catch, b0=0.):
     def make(E, A):
         S = Scene(E, A, sunC=dict(back=(26, -430, 92)).get(cam, (-40, -430, 80)), sunR=96, key=5.1, amb=1.08, keep=lambda x, y: y < 2 or y > 13.5, sp=5.5, rays=.5, flare=.35 if cam == 'back' else 0., hx=1.15, mis=2.2, haze=.2, sky=sky); roofset(S); S.fill((-.3, -1, -.3) if cam == 'back' else (.4, 1, -.3), 2.4, '#b09aff'); S.fill((.5, -.8, -.25) if cam == 'back' else (-.7, .4, -.2), 1.4, '#ff9a5a'); Sh = S.prop(ShardGeo(70, (-7, 3, TOP), (5, 12, TOP + 5), (.01, .02, .008)), 242); pos = v3(-1.2, 7.6, TOP + .02)
         def fr(t):
-            b = b0 + t / 12.; k = A.kick(t); S.pose(move(b), loc=pos, R=RZ(0), wind=(-.35, .5, .08), time=t / 24, pulse=.7 + 1.5 * k, ring=4 + 6 * k); S.beat(t, eq=.8, burst=.07 * k); Sh.set(t); u = t / 96.
+            b = b0 + t / 12.; k = A.kick(t); S.pose(move(b), loc=pos, R=RZ(0), wind=(-.35, .5, .08), time=t / 24, pulse=.7 + 1.5 * k, ring=4 + 6 * k); S.beat(t, eq=.5, burst=.07 * k); Sh.set(t); u = t / 96.
             if cam == 'front': S.camera(pos + v3(.7 - 1.3 * u, -4.3 + .3 * u, 1.05 + .25 * u), pos + v3(0, 0, 1.12), 29, 3 - 5 * u)
             elif cam == 'low': S.camera(pos + v3(-1.35 + .6 * u, -2.2, .28), pos + v3(.03, .1, 1.30), 24, -7 + 6 * u, near=.06)
             elif cam == 'side': S.camera(pos + v3(4.4, -1.2 + 1.8 * u, 1.15), pos + v3(0, -.25, 1.15), 34, 2 - 3 * u)
@@ -130,10 +130,14 @@ def shadowwall(kind):
             S.beat(t)
         return S, fr
     return make
+DUSK = dict(p=(0, .07, .16, .28, .44, .66, 1.), c=('#ffb27a', '#f07a86', '#b8509c', '#7a40a8', '#4b349c', '#2f2a80', '#1b1a5c'), g=1., a0='#8a5088', a1='#5a60d0', fw='#f08a80', fc='#6a40a8', rayc='#ff9c60', blo='#ff8a4a')
 def lapse(E, A):
-    """the day leaves: the sun goes down over the town and the windows wake up"""
-    S = Scene(E, A, hero=False, sunC=(-150, -430, 150), sunR=70, key=5., amb=1.1, hill=.45, sp=5.7, yr=(-34, 62), side=lambda x, y: .5 * bay(x * .8, y), rays=.5, flare=.5, mis=1.8, sky=AF, panel=.0); S.fill((-.3, -1, -.55), 1.8, '#9a86ff'); S.add(clouds(8, (-260, -620, 70), (320, -500, 150), 12, ('#ffc08a', '#f58f6a', '#e06a78', '#ffd2a0'), 1.2), idx=300, cast=False); Bd = S.prop(BirdGeo(16, (-10, -20, 40), (34, 22, 8), 12), 241); S.shc = (0, 5, 12); S.shr = 92.
-    def fr(t): u = t / 96.; q = ease(u); C = (-150 + 176 * q, -430, 168 - 150 * q); light(S, C=C, key=5.2 - 1.6 * q, col=mixh('#ffd59a', '#ff8f4c', q), amb=1.1 - .22 * q); S.sky = mixs(AF, SKYD, ease(u * 1.15)); S.panel = .75 * ease((u - .45) / .5); S.lwave = (0., 40., 120 * ease((u - .35) / .6), 26.); S.beat(t, eq=.45, burst=.04 * A.kick(t)); Bd.set(t); S.camera((-9 + 10 * u, 60 - 5 * u, 34.5 - 2.5 * u), (2, -60, 14 - 1.5 * u), 25, 2.5 - 2.5 * u)
+    """the day leaves: the sun sinks into the sea, the blue hour comes and the windows wake up"""
+    S = Scene(E, A, hero=False, sunC=(-150, -430, 150), sunR=70, key=5., amb=1.1, hill=.45, sp=5.7, yr=(-34, 62), side=lambda x, y: .5 * bay(x * .8, y), rays=.5, flare=.5, star=0., mis=1.8, sky=AF, panel=.0); S.fill((-.3, -1, -.55), 1.8, '#9a86ff'); S.add(clouds(8, (-260, -620, 70), (320, -500, 150), 12, ('#ffc08a', '#f58f6a', '#e06a78', '#ffd2a0'), 1.2), idx=300, cast=False); Bd = S.prop(BirdGeo(16, (-10, -20, 40), (34, 22, 8), 12), 241); S.shc = (0, 5, 12); S.shr = 92.
+    def fr(t):
+        u = t / 96.; q = ease(u / .76); z = 168 - 345 * q; d = ease((62 - z) / 130.); n1, n = ease((u - .36) / .26), ease((u - .62) / .34); C = (-150 + 176 * q, -430, z)
+        light(S, C=C, key=(5.2 - 1.6 * q) * (1 - .78 * d), col=mixh(mixh('#ffd59a', '#ff8f4c', min(1., 1.5 * q)), '#8f9cff', d), amb=1.1 - .24 * q + .10 * n, keyC=(C[0] + 160 * d, -430 + 500 * d, max(z, 34.) + 260 * d)); S.sky = mixs(mixs(mixs(AF, SKYD, ease(u * 1.7)), DUSK, n1), NIGHT, n); S.cfg.update(rays=.5 * (1 - d), flare=.5 * (1 - d), star=.9 * ease((u - .62) / .34))
+        S.panel = .85 * ease((u - .40) / .45); S.lwave = (0., 40., 120 * ease((u - .32) / .58), 26.); S.beat(t, eq=.45 * (1 - n), burst=.04 * A.kick(t)); Bd.set(t); S.camera((-9 + 10 * u, 60 - 5 * u, 34.5 - 2.5 * u), (2, -60, 14 - 1.5 * u), 25, 2.5 - 2.5 * u)
     return S, fr
 SHOTS = dict(sea=(seaopen, 0, 96), arrive=(arrive, 0, 96), cup=(cup, 0, 48), face_gold=(face('gold'), 0, 48), face_grey=(face('grey'), 0, 72), face_night=(face('night'), 0, 72), lapse=(lapse, 0, 96), wall_walk=(shadowwall('walk'), 0, 96), wall_big=(shadowwall('big'), 0, 96))
 SHOTS.update({'st_' + c: (street(c), 0, 96) for c in ('back', 'front', 'feet', 'over', 'up', 'upb')}); SHOTS.update({'solo_' + c: (solo(c), 0, 96) for c in ('front', 'low', 'side', 'back')}); SHOTS.update({'ledge_' + c: (ledge(c), 0, 96) for c in ('crane', 'front', 'side', 'back')})

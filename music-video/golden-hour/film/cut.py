@@ -72,10 +72,23 @@ class Cut:
             fin = {k_: (tuple(np.array(F0.get(k_, d)) * (1 - mv) + np.array(fin.get(k_, d)) * mv) if isinstance(d, tuple) else F0.get(k_, d) * (1 - mv) + fin.get(k_, d) * mv) for k_, d in dict(SC=1., ROT=0., OFS=(0., 0.), LIFT0=0., WIN=(0., 138., 1920., 942.), WAMT=1., FADE=0., WSAT=1., VIG=.32, SAT=1.10).items()}
         else: tx, m = s.tex(0, e, f)
         fin.setdefault('WSAT', 1.); L = [None, None]; c = type('C', (), {})(); c.f, c.m, c.k, c.cut, c.e, c.fin = f, m, s.A.kick(f), s, e, fin; c.sf = s.srcf(e, f) if isinstance(e['s'], str) else f; c.B = lambda: s._l(L, 0); c.L = lambda: s._l(L, 1)
-        for a, b, fn in s.O:
-            if a <= f < b: fn(c)
+        for o in s.O:
+            if o[0] <= f < o[1]: s.blurred(c, o[2], o[3], L) if len(o) > 3 else o[2](c)
         return compose(E, L, fin, tx)
     def _l(s, L, i): L[i] = L[i] or fx.Layer(); return L[i].c
+    def blurred(s, c, fn, k, L, sh=.42):
+        """moving letters get the same motion blur as the picture: the mean of k moments"""
+        A = [None, None]; tl = s.__dict__.setdefault('tl', [fx.Layer(), fx.Layer()]); sp_ = c.e.get('sp', 1) if isinstance(c.e['s'], str) else 1
+        for j in range(k):
+            d = ((j + .5) / k - .5) * sh; use = [False, False]; q = type('C', (), {})(); q.__dict__.update(c.__dict__); q.f, q.sf = c.f + d, c.sf + d * sp_
+            def cv(i):
+                if not use[i]: use[i] = True; tl[i].c.save(); tl[i].c.clear(0)
+                return tl[i].c
+            q.B, q.L = (lambda: cv(0)), (lambda: cv(1)); fn(q)
+            for i in (0, 1):
+                if use[i]: tl[i].c.restoreToCount(1); tl[i].s.flushAndSubmit(); A[i] = tl[i].a.astype('u2') if A[i] is None else np.add(A[i], tl[i].a, out=A[i])
+        for i in (0, 1):
+            if A[i] is not None: a = ((A[i] + k // 2) // k).astype('u1'); g = skia.Surface(a, skia.ColorType.kRGBA_8888_ColorType, skia.AlphaType.kPremul_AlphaType); s._l(L, i).drawImage(g.makeImageSnapshot(), 0, 0)
     def make(s, out, f0=0, f1=None, crf=16, preset='slow', extra=(), procs=4, chunk=8):
         """all frames in order through 4 workers into one encode"""
         f1 = f1 or s.n; mod = os.path.splitext(os.path.basename(sys.modules[s.__module__].__file__))[0]; sh = f'/dev/shm/gh{os.getpid()}'; os.makedirs(sh, exist_ok=True); ch = [(a, min(a + chunk, f1)) for a in range(f0, f1, chunk)]; w = [sp.Popen([sys.executable, 'cut.py', 'work', s.name, sh, str(k), str(procs), str(f0), str(f1), str(chunk)]) for k in range(procs)]

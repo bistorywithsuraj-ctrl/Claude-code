@@ -6,7 +6,7 @@ import cut10 as C10
 N = 5232; T, O = [], []; RX, UP = v3(-1, 0, 0), v3(0, 0, 1)                      # looking out to sea, "right" is -x
 def shot(t, s, a=0, sp=1, fin=None, tr=None):
     e = dict(t=t, s=s, a=a, sp=sp); fin is not None and e.update(fin=fin); tr is not None and e.update(tr=tr); T.append(e)
-def over(a, b): return lambda fn: (O.append((a, b, fn)), fn)[1]
+def over(a, b, *mb): return lambda fn: (O.append((a, b, fn, *mb)), fn)[1]                 # mb: moments averaged for motion blur in the letters
 def punch(t0, a=.012, amp=0., b=0., **k):
     """picture breathes with the kick; amp: shake after a big hit at t0"""
     return lambda f: dict(SC=1.012 + b + a * math.exp(-((f % 12) / 4.5)) * min((f % 12) / 1.5, 1.) + (.016 * math.exp(-(f - t0) / 7.) if amp else 0.), OFS=(ring(f - t0, amp * .7, 11, 5.), ring(f - t0, amp)) if amp else (0., 0.), **k)
@@ -46,7 +46,7 @@ shot(336, 'face_gold', fin=punch(336, .008))
 shot(384, 'st_back', tr=('iris', 7, 3, spot('lensR')), fin=punch(384, .008))
 shot(480, 'st_feet', a=0, fin=punch(480, .010)); shot(504, 'st_front', a=0, fin=punch(504, .008)); shot(576, 'st_over', a=0, fin=punch(576, .008)); shot(624, 'wall_walk', a=0, fin=punch(624, .006), tr=('slide', 5, 4, dict(G=(1., 0, 0, 0))))
 # "... before the" is painted on the wall behind him
-@over(698, 720)
+@over(698, 720, 5)
 def w_before(c):
     f = c.f; A = track('wall_walk').A(c.sf, c.fin); B = c.B(); R_ = v3(1, 0, 0); x = .0
     pop = lambda t: dict(al=0.) if t <= -2 else dict(sc=1 + .55 * math.exp(-(t + 2) / 2.2) * math.cos((t + 2) * .8), al=min(1., (t + 2) / 2.))
@@ -54,7 +54,7 @@ def w_before(c):
 # blue turns into grey - the colour leaves the world, he keeps his
 def grey(f): return 1 - .88 * ez((f - 795) / 24.)
 shot(720, 'face_grey', a=0, fin=lambda f: dict(SC=1.012, WSAT=1 - .70 * ez((f - 746) / 28.))); shot(792, 'greywave', a=16, fin=lambda f: dict(SC=1.012, WSAT=grey(f)), tr=('iris', 7, 3, spot('lensR')))
-@over(720, 796)
+@over(720, 796, 4)
 def w_blue(c):
     f = c.f; B, L = c.B(), c.L()
     if f >= 785: hole(c, 792, 7, 3, c.cut.clip('face_grey').get(min(f - 720, 71))[1]['lensR'])
@@ -74,7 +74,7 @@ def w_dont(c):
         e = eo((f - f0 + 3) / 11., 2.6)
         if e <= 0: continue
         o = v3(x, y0, 0); each = lambda i, n: dict(dz=-(1 - e) * h * 1.3 + .10 * math.sin(f * .16 + i * .8 + x), turn=2.2 * math.sin(f * .09 + i)); mirror(L, A, t, o, RX, UP, h, 0., f, '#ffb63a', .42 * e, 6., each=each); L.save(); above(L, A, o, RX); word(L, A, t, o, RX, UP, h, 'gold', depth=.26, each=each, n=9); L.restore()
-@over(828, 876)
+@over(828, 876, 9)
 def w_slip(c):
     f = c.f; t = f - 829; q = max(0., t - 5); B = c.B()
     title2(B, 'SLIP', 420 + 2.2 * q, 400 + .42 * q * q, 250, -4 + 1.25 * q, t, c.k, 'gold', al=1 - ez((f - 846) / 6.)); u = f - 841
@@ -94,7 +94,7 @@ F0 = lambda fn: (lambda f: fn(f - 912))
 shot(912, 's1', a=0, tr=('iris', 5, 4, lambda a, b: (a['head'][0], H - a['head'][1] - 80, 1900., 1.))); shot(936, 's2', a=24, fin=punch(936, .008))
 shot(960, 's3a', a=48); shot(984, 'leap', a=72, fin=F0(lambda f: dict(LIFT0=1., OFS=(0., ring(f - 72, 9.)), SC=1.02))); shot(1008, 's4a', a=96); shot(1032, 's4b', a=120, fin=F0(lambda f: dict(OFS=(ring(f - 132, 6., 10, 4.5), ring(f - 132, 8.)), SC=1.02 + .02 * ez((f - 131) / 5.))))
 shot(1056, OldPage(), fin=dict(WAMT=0., VIG=.12), tr=('iris', 6, 3, lambda a, b: (a['handL'][0], H - a['handL'][1] - 40, 1900., 1.))); shot(1104, 's6', a=192, fin=lambda f: dict(SC=1.0))
-O += [(912, 936, old(C10.o_s1)), (960, 984, old(C10.steps)), (960, 1008, old(C10.B1)), (992, 1008, old(C10.light)), (1008, 1032, old(C10.glide)), (1029, 1059, old(C10.grab))]
+O += [(912, 936, old(C10.o_s1)), (960, 984, old(C10.steps)), (960, 1008, old(C10.B1), 4), (992, 1008, old(C10.light)), (1008, 1032, old(C10.glide), 4), (1029, 1059, old(C10.grab), 4)]
 @over(1105, 1156)
 def w_quiet(c):
     f = c.f - 912; lc = c.L(); m = c.cut.clip('s6').get(min(f, 239))[1]; tx = lambda q: fx.textpath(q, 'jost-800', 62, 13); gp = 52; wF, wT, wQ, wP = (tx(q)[1] for q in ('FEEL', 'THE', 'QUIET', 'POWER')); hx_ = m['chest'][0]; xl, xr = min(hx_ - 160, 820), max(hx_ + 160, 1100); go = 1 - ez((c.f - 1144) / 9.)
@@ -121,7 +121,7 @@ def w_drift(c):
     far = eo((f - 1167) / 14., 2.6); X = 3.6 - .030 * (f - 1170)
     if far > 0: o = v3(X, y - 22 - .10 * (f - 1170), 0); each = lambda i, n: dict(dz=.12 * math.sin(f * .08 + 1) - (1 - far) * 5.); mirror(L, A, 'OUT', o, RX, UP, 2.75, 0., f, '#5a1a4a', .45 * far * go, 4., each=each); L.save(); above(L, A, o, RX); word(L, A, 'OUT', o, RX, UP, 2.75, 'white', depth=.30, each=each, n=8, al=go); L.restore()
     raft(((1.14, .60, ('WHERE', 'THE'), (1184, 1194)), (0., 1., ('OCEAN', 'ENDS'), (1198, 1213))), -15.7, y - 3., 2.0, 1.7, .56)
-@over(1250, 1288)
+@over(1250, 1288, 6)
 def w_breaks(c):
     f = c.f; L = c.L()
     if f >= 1284: return
@@ -162,8 +162,8 @@ LESSON = Board(1824, 2030, [dict(s='crew', a=0, q=cell(0, 0), full=True, off=193
 shot(1911, LESSON, fin=dict(WAMT=0.)); shot(2025, 'tunnel', a=9, fin=punch(2016, .010))
 # =============================================================== verse 2: the day is gone, he kept a little
 shot(2112, 'lapse', a=0, tr=('fade', 12, 8), fin=dict(SC=1.012))
-@over(2128, 2208)
-def c3(c): cap(c.L(), '8:31 PM', 78, 168, c.f - 2130, 74, 44, 'gold', 4); cap(c.L(), 'THE SUN IS GONE.', 78, 244, c.f - 2140, 64, 36, 'cream', 5)
+@over(2150, 2236)
+def c3(c): cap(c.L(), '8:31 PM', 78, 168, c.f - 2160, 74, 44, 'gold', 4); cap(c.L(), 'THE SUN IS GONE.', 78, 244, c.f - 2169, 64, 36, 'cream', 5)
 shot(2208, 'nl_back', a=0, tr=('fade', 6, 6), fin=dict(SC=1.012)); shot(2280, 'nl_front', a=0, fin=dict(SC=1.012))
 @over(2280, 2352)
 def c4(c): cap(c.L(), 'BUT HE KEPT A LITTLE.', 78, 896, c.f - 2288, 62, 36, 'cream', 6)
@@ -173,11 +173,11 @@ shot(2688, 'gift', a=0, tr=('slide', 6, 4, dict(G=(1., 0, 0, 0))), fin=dict(SC=1
 def c5(c): cap(c.L(), 'LIGHT GROWS WHEN YOU SHARE IT.', 960, 900, c.f - 2708, 72, 38, 'cream', 7, anchor='c')
 shot(2784, 'climb', a=0, fin=punch(2784, .008))
 # =============================================================== chorus 2: everybody's light, the words are lamps now
-def line(c, J, y, size, f, st, k, gone=1e9, gap=.40, tr=.05, bob=None, w=5.2):
+def line(c, J, y, size, f, st, k, gone=1e9, gap=.40, tr=.05, bob=None, w=5.2, pre=9):
     """one line of night lettering in the lower third: J = [(word, frame it lights up, colour)]"""
     g = 1 - ez((f - gone) / 7.); wd = lambda z: sum(fx.textpath(t, 'jost-900', z, z * tr)[1] for t, _, _ in J) + gap * z * (len(J) - 1); size = min(size, round(size * 1640 / wd(size), 1)); P_ = [fx.textpath(t, 'jost-900', size, size * tr) for t, _, _ in J]; W_ = [p[1] for p in P_]; tot = wd(size); x = 960 - tot / 2; L = c.L()
-    if g <= 0 or f < min(q[1] for q in J) - 9: return
-    al = ez((f - min(q[1] for q in J) + 9) / 7.) * g; al < 1 and L.saveLayerAlpha(None, int(255 * al))
+    if g <= 0 or f < min(q[1] for q in J) - pre: return
+    al = ez((f - min(q[1] for q in J) + pre) / min(7., pre)) * g; al < 1 and L.saveLayerAlpha(None, int(255 * al))
     for i, ((t, f0, col), (p, w_, h)) in enumerate(zip(J, P_)):
         on = ez((f - f0 + 2) / 5.); L.save(); L.translate(x + w_ / 2, y + (bob(i, f) if bob else 0.)); L.rotate((bob(i + .5, f) * .12) if bob else 0.)
         if st == 'neon': back = fx.P('#0a0612', .62, size * .24, 'round'); back.setMaskFilter(blur(size * .07)); L.drawPath(p, back); neon(L, p, col, on * (.86 + .14 * k), w)
@@ -187,15 +187,15 @@ def line(c, J, y, size, f, st, k, gone=1e9, gap=.40, tr=.05, bob=None, w=5.2):
 GO, PI, BU, OR = '#ffb52e', '#ff4f8b', '#4fa8ff', '#ff7a2e'
 shot(2880, 'raise_', a=0, tr=('fade', 5, 4), fin=punch(2880, .008)); shot(2976, 'roofs', a=0, fin=lambda f: dict(SC=1.32 - .10 * ez((f - 2976) / 96.) + .008 * math.exp(-((f % 12) / 4.5)) * min((f % 12) / 1.5, 1.), OFS=(0., 158. - 60 * ez((f - 2976) / 96.)))); shot(3072, 'wh_town', a=0, fin=punch(3072, .006)); shot(3168, 'nwall', a=0, fin=punch(3168, .010))
 @over(2880, 2978)
-def n1(c): line(c, (('CATCH', 2888, GO), ('THE', 2899, PI), ('LAST', 2902, OR), ('LIGHT', 2916, GO)), 884, 148, c.f, 'neon', c.k, 2929); line(c, (('CATCH', 2936, GO), ('THE', 2946, PI), ('GOLDEN', 2952, GO), ('HOUR', 2964, OR)), 884, 148, c.f, 'neon', c.k, 2971)
+def n1(c): line(c, (('CATCH', 2888, GO), ('THE', 2899, PI), ('LAST', 2902, OR), ('LIGHT', 2916, GO)), 884, 148, c.f, 'neon', c.k, 2926); line(c, (('CATCH', 2936, GO), ('THE', 2946, PI), ('GOLDEN', 2952, GO), ('HOUR', 2964, OR)), 884, 148, c.f, 'neon', c.k, 2971, pre=3)
 @over(2976, 3073)
-def n2(c): line(c, (('FEEL', 2982, GO), ('THE', 2993, OR), ('RHYTHM', 3000, GO)), 884, 158, c.f, 'lamp', c.k, 3023, tr=.08, bob=lambda i, f: -26 * float(c.cut.A.bands(f)[[1, 3, 6][int(i) % 3]]) * ez((f - 3000) / 8.)); line(c, (('FEEL', 3030, GO), ('THE', 3040, OR), ('QUIET', 3048, GO), ('POWER', 3060, OR)), 884, 142, c.f, 'lamp', c.k, 3067, tr=.08)
+def n2(c): line(c, (('FEEL', 2982, GO), ('THE', 2993, OR), ('RHYTHM', 3000, GO)), 884, 158, c.f, 'lamp', c.k, 3020, tr=.08, bob=lambda i, f: -26 * float(c.cut.A.bands(f)[[1, 3, 6][int(i) % 3]]) * ez((f - 3000) / 8.)); line(c, (('FEEL', 3030, GO), ('THE', 3040, OR), ('QUIET', 3048, GO), ('POWER', 3060, OR)), 884, 142, c.f, 'lamp', c.k, 3067, tr=.08, pre=3)
 @over(3072, 3170)
-def n3(c): sw = lambda i, f: 15 * math.sin(f * .10 - i * .9); line(c, (("WE'RE", 3077, BU), ('DRIFTING', 3080, GO), ('OUT', 3090, BU)), 884, 142, c.f, 'neon', c.k, 3099, bob=sw); line(c, (('WHERE', 3104, BU), ('THE', 3114, BU), ('OCEAN', 3118, GO), ('ENDS', 3133, PI)), 884, 128, c.f, 'neon', c.k, 3160, bob=sw)
+def n3(c): sw = lambda i, f: 15 * math.sin(f * .10 - i * .9); line(c, (("WE'RE", 3077, BU), ('DRIFTING', 3080, GO), ('OUT', 3090, BU)), 884, 142, c.f, 'neon', c.k, 3095, bob=sw); line(c, (('WHERE', 3104, BU), ('THE', 3114, BU), ('OCEAN', 3118, GO), ('ENDS', 3133, PI)), 884, 128, c.f, 'neon', c.k, 3160, bob=sw, pre=3)
 @over(3168, 3217)
-def n4(c): line(c, (('WHERE', 3176, GO), ('THE', 3183, GO), ('DAY', 3186, OR), ('BREAKS', 3192, PI)), 890, 138, c.f, 'neon', c.k, 3199); line(c, (('AND', 3204, GO), ('THE', 3210, GO), ('SHADOW', 3212, PI)), 890, 146, c.f, 'neon', c.k, 3240)
+def n4(c): line(c, (('WHERE', 3176, GO), ('THE', 3183, GO), ('DAY', 3186, OR), ('BREAKS', 3192, PI)), 890, 138, c.f, 'neon', c.k, 3195); line(c, (('AND', 3204, GO), ('THE', 3210, GO), ('SHADOW', 3212, PI)), 890, 146, c.f, 'neon', c.k, 3240, pre=3)
 shot(3216, 'bullet', a=0, tr=('zoom', 3, 3, dict(G=(960, 460, .7))), fin=dict(SC=1.012))
-@over(3214, 3266)
+@over(3214, 3266, 13)
 def n5(c):
     """time stands still, the words hang in the air round him"""
     f = c.f; A = track('bullet').A(c.sf, c.fin); cen = track('bullet').val('w_hips', c.sf); eye = track('bullet').val('loc', c.sf); R = 1.75; al = ez((f - 3217) / 8.) * (1 - ez((f - 3257) / 7.)); h = .37; w_ = (cen - eye) * (1, 1, 0); dd = np.linalg.norm(w_); w_ /= dd
@@ -211,7 +211,7 @@ def n5(c):
 shot(3264, 'pn_front', a=0, tr=('zoom', 4, 4, dict(G=(960, 520, 1.5))), fin=punch(3264, .014, 12.))
 shot(3360, 'cone', a=0, fin=punch(3360, .020)); shot(3384, 'pn_feet', a=0, fin=punch(3384, .016)); shot(3408, 'pn_low', a=48, fin=punch(3408, .014)); shot(3432, 'cone', a=24, fin=punch(3432, .020))
 shot(3456, 'pn_top', a=0, tr=('zoom', 4, 4, dict(G=(960, 540, -1.2))), fin=punch(3456, .012)); shot(3552, 'pn_duo', a=0, fin=punch(3552, .014)); shot(3600, 'pn_dj', a=0, fin=punch(3600, .014))
-@over(3456, 3552)
+@over(3456, 3552, 4)
 def ringtext(c):
     """the name of the song on the square, left and right of the glass sun"""
     f = c.f; tr = track('pn_top'); A = tr.A(c.sf, c.fin); B = c.B(); h = .92; R = 5.55; o = v3(0, 10., 25.03); r_ = tr.val('r', c.sf); u = (f - 3456) / 96.

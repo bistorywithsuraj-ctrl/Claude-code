@@ -33,8 +33,8 @@ def drift(cam):
     return make
 def eqtown(E, A):
     """the whole front row jumps like the bars of an equaliser"""
-    S = Scene(E, A, hero=False, sunC=(-120, -430, 130), key=5.2, amb=1.05, rays=0., haze=.26, mis=1.8, fogd=230.); S.fill((-.3, .9, -.4), .8, '#9a86ff'); S.shc = (0, 5, 8); S.shr = 80.; Bd = S.prop(BirdGeo(14, (0, -40, 24), (26, 10, 6), 14), 241)
-    def fr(t): u = t / 96.; S.beat(t, eq=2.0); Bd.set(t); S.camera((-30 + 34 * u, -50 + 3 * u, 4.2 + 1.6 * u), (-17 + 34 * u, 2, 8.6), 33, -5 + 3 * u)
+    S = Scene(E, A, hero=False, sunC=(-120, -430, 130), key=5.2, amb=1.05, rays=0., haze=.26, mis=1.8, fogd=230., sway=85.); S.fill((-.3, .9, -.4), .8, '#9a86ff'); S.shc = (0, 5, 8); S.shr = 80.; Bd = S.prop(BirdGeo(14, (0, -40, 24), (26, 10, 6), 14), 241);
+    def fr(t): u = t / 96.; S.beat(t, eq=1.8); Bd.set(t); S.camera((-30 + 34 * u, -50 + 3 * u, 4.2 + 1.6 * u), (-17 + 34 * u, 2, 8.6), 33, -5 + 3 * u)
     return S, fr
 class TunG(TunnelGeo):
     def __init__(s, *a, face=(0, 1, 0), **k): super().__init__(*a, **k)
@@ -81,7 +81,7 @@ def dream(cam):
     def make(E, A):
         Z = 90.; S = Scene(E, A, town=False, sea=False, sunC=(0, 430, -30), sunR=60, key=1.1, amb=1.0, rays=0., haze=0., mis=2.2, blur=1.2, sky=SPACE, star=1., hx=1.1, shn=1.8); nightlight(S, 1.7, 1.0); S.sun.hide = S.sun.off = True; S.fill((-.2, -1, .5), 2.0, '#b070ff'); S.fill((.8, .3, .4), 1.6, '#ff8a5a'); S.fill((.4, 1, -.4), .9, '#6f7bff'); S.add(clouds(40, (-170, -210, Z - 30), (170, 130, Z - 13), 21, CLN, 1.5), idx=300, cast=False); Sh = S.prop(ShardGeo(300, (-7, -7, Z - 3), (7, 7, Z + 5), (.004, .002, .010), size=(.04, .20)), 242); gl = S.glow('#ffb24a'); mini = S.prop(MiniSun(.13, (0, -1, 0), A), 243); S.popk = 1.
         def fr(t):
-            u = t / 96.; k = A.kick(t); T_ = t / 24. * 1.5; P = floating(T_); a = math.radians(-24 + 52 * u); p = v3(.12 * math.sin(T_ * .5), 0, Z + .9 * u + .10 * math.sin(T_ * .7)); S.pose(P, loc=p, R=rot((0, 1, 0), math.radians(-7 + 6 * math.sin(T_ * .4))) @ rot((1, 0, 0), math.radians(-14 + 8 * u)), wind=(.12 * math.sin(T_), .15, .75), time=T_ * .6, pulse=.6 + .6 * k, ring=3 + 3 * k); h = S.joint('mid1.R'); an = T_ * .9; m = p + v3(.95 * math.cos(an), .95 * math.sin(an) - .1, 1.10 + .44 * math.sin(an)); c_ = p + v3(3.6 * math.sin(a), -3.6 * math.cos(a), .75 - .5 * u); mini.g.face = c_ - m; mini.set(m, t, .10 * k); gl.update(pos=m, e=26. * (.9 + .2 * k)); Sh.set(t); S.beat(t)
+            u = t / 96.; k = A.kick(t); T_ = t / 24. * 1.5; P = floating(T_); a = math.radians(-24 + 52 * u); p = v3(.12 * math.sin(T_ * .5), 0, Z + .9 * u + .10 * math.sin(T_ * .7)); S.pose(P, loc=p, R=rot((0, 1, 0), math.radians(-7 + 6 * math.sin(T_ * .4))) @ rot((1, 0, 0), math.radians(-14 + 8 * u)), wind=(.12 * math.sin(T_), .15, .75), time=T_ * .6, pulse=.6 + .6 * k, ring=3 + 3 * k); h = S.joint('mid1.R'); an = T_ * .9; m = p + v3(.95 * math.cos(an), .95 * math.sin(an) - .1, 1.10 + .44 * math.sin(an)) if cam != 'orbit' else p + v3(1.02 * math.cos(an), 1.0 * math.sin(an) - .1, 1.42 + .50 * math.sin(an)); c_ = p + v3(3.6 * math.sin(a), -3.6 * math.cos(a), .75 - .5 * u); mini.g.face = c_ - m; mini.set(m, t, .10 * k); gl.update(pos=m, e=26. * (.9 + .2 * k)); Sh.set(t); S.beat(t)
             if cam == 'orbit': S.camera(c_, p + v3(0, 0, .98), 27, 8 - 16 * u)
             else: S.camera(p + v3(.8 - .5 * u, -1.55, 1.95 - .3 * u), p + v3(.0, .05, 1.52), 33, -10 + 12 * u, near=.05)
         return S, fr
@@ -142,7 +142,7 @@ def dawnwave(E, A):
 def water(cam):
     """dancing on the sea in front of the sun; every beat a ring runs over the water"""
     def make(E, A):
-        S = Scene(E, A, **{**dict(sunC=dict(back=(0, -430, 104), front=(40, 430, 130), side=(-425, -70, 92))[cam], sunR=104 if cam != 'side' else 92, key=5.2, amb=1.05, hill=.95, sp=5.6, yr=(-34, 62), xr=(-104, 96), rays=.55, mis=1.8, flare=.5 if cam == 'back' else 0., hx=1.15, shn=3., sky=DAWN if cam == 'front' else None)}); S.turn(math.radians(-84), (53, -122, 0)); S.shc = (-60, -130, 10); S.shr = 100.; S.fill((-.2, -1, -.4) if cam != 'side' else (-1, .3, -.35), 2.4, '#a48cff'); S.fill((.6, -.7, -.2) if cam != 'side' else (-.7, -.7, -.2), 1.3, '#ff9a5a'); pos = v3(.2, -46., .05); Sh = S.prop(ShardGeo(110, (-6, -54, .2), (6, -38, 6), (0, .004, .020)), 242)
+        S = Scene(E, A, **{**dict(sunC=dict(back=(0, -430, 104), front=(40, 430, 130), side=(-425, -70, 92))[cam], sunR=104 if cam != 'side' else 92, key=5.2, amb=1.05, hill=.95, sp=5.6, yr=(-34, 62), xr=(-104, 96), rays=.55, mis=1.8, flare=.5 if cam == 'back' else 0., hx=1.15, shn=3., sky=DAWN if cam == 'front' else None)}); S.turn(math.radians(-84), (53, -122, 0)); S.shc = (-60, -130, 10); S.shr = 100.; S.fill((-.2, -1, -.4) if cam != 'side' else (-1, .3, -.35), 2.4, '#a48cff'); S.fill((.6, -.7, -.2) if cam != 'side' else (-.7, -.7, -.2), 1.3, '#ff9a5a'); pos = v3(.2, -46., .05); S.w0 = .045; Sh = S.prop(ShardGeo(110, (-6, -54, .2), (6, -38, 6), (0, .004, .020)), 242)
         F_ = RZ(180) if cam == 'front' else np.eye(3); sg = -1. if cam == 'front' else 1.
         if cam == 'front': S.add(clouds(14, (-300, -640, 40), (300, -500, 140), 19, ('#ffcfa0', '#f7a48a', '#e58a9a', '#ffe2bd'), 1.7), idx=300, cast=False)
         def fr(t):
@@ -154,7 +154,7 @@ def water(cam):
     return make
 def outro(E, A):
     """the end: the picture of the cover"""
-    S = Scene(E, A, sunC=(2, -430, 95), sunR=72, key=5.2, amb=1.05, hill=.95, sp=5.6, yr=(-34, 62), xr=(-104, 96), rays=.6, mis=1.8, flare=.62); S.turn(math.radians(-84), (53, -122, 0)); S.shc = (-60, -130, 10); S.shr = 100.; S.fill((-.2, -1, -.4), 2.2, '#9a86ff'); pos = np.array([.2, -46., .05]); Bd = S.prop(BirdGeo(16, (-20, -150, 58), (30, 20, 14), 5), 241); gl = S.glow(); Sh = S.prop(ShardGeo(120, (-6, -56, .3), (6, -33, 7), (0, .004, .020)), 242); mini = S.prop(MiniSun(.085, (0, 1, .1), A), 243)
+    S = Scene(E, A, sunC=(2, -430, 95), sunR=72, key=5.2, amb=1.05, hill=.95, sp=5.6, yr=(-34, 62), xr=(-104, 96), rays=.6, mis=1.8, flare=.62); S.turn(math.radians(-84), (53, -122, 0)); S.shc = (-60, -130, 10); S.shr = 100.; S.fill((-.2, -1, -.4), 2.2, '#9a86ff'); pos = np.array([.2, -46., .05]); S.w0 = .045; Bd = S.prop(BirdGeo(16, (-20, -150, 58), (30, 20, 14), 5), 241); gl = S.glow(); Sh = S.prop(ShardGeo(120, (-6, -56, .3), (6, -33, 7), (0, .004, .020)), 242); mini = S.prop(MiniSun(.085, (0, 1, .1), A), 243)
     def fr(f):
         t = f / 240.; k = A.kick(f); H0 = {**HOVER, 'wl.R': (.30, -.26, -.12), 'el.R': (.9, .6, -.4)}; H0['head'] = (-8 + 5 * hit(f / 12.), 0, 0); P = blend(H0, {**HOVER, 'chest': (-10, 0, -2), 'head': (-14 + 3 * hit(f / 12.), 0, 0), 'wl.R': (.42, -.10, .22), 'wl.L': (.42, .02, .10), 'el.R': (.4, 1, -.5), 'el.L': (.4, 1, -.5)}, ease((f - 96) / 44.)); S.pose(P, loc=pos, wind=(-.2, .45 + .3 * ease((f - 96) / 44.), .1), time=f / 24, pulse=.7 + 1.0 * k, ring=4 + 5 * k)
         q = S.joint('mid1.R') + np.array([0, .02, .13 + .012 * math.sin(f * .12)]); mini.set(q, f, .12 * k); gl['pos'] = q + np.array([0, .02, 0]); gl['e'] = 10 * (.8 + .3 * k); rp = [(pos[0], pos[1], (f - b0) * .26, .9, .22 * math.exp(-(f - b0) / 26.) * min((f - b0) / 4., 1.)) for b0 in range(-48, 289, 24) if f >= b0]; S.beat(f, eq=.5 * (1 - ease((f - 140) / 80.)), burst=.05 * k, ripples=rp, amp=.55); Bd.set(f); Sh.set(f); u = ease(f / 170.); S.camera((pos[0] - 1.45 * (1 - u) + .1, pos[1] + 3.4 + 7.4 * u, .95 + 1.85 * u), (pos[0] - .3 + .4 * u, pos[1] - 30, 4.0 + 1.65 * u), 25 - 4 * u, 3 * (1 - u)); S.mark(mini=q)

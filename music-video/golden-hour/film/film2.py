@@ -68,7 +68,7 @@ def party(cam, lit='gold', b0=0.):
         if top: S.popk = 0.; suntile(S, (0, 10., TOP + .035), 5.0); S.fill((0, 0, -1), .5, '#ffb070')
         C = Crowd(S, D, full=cam == 'duo'); Sh = S.prop(ShardGeo(90, (-8, 3, TOP), (8, 16, TOP + 6), (.01, .02, .012)), 242)
         def fr(t):
-            b = b0 + t / 12.; k = A.kick(t); u = t / 96.; S.beat(t, eq=.7, burst=.07 * k); Sh.set(t); S.glass = .55 + .45 * k if top else 1.
+            b = b0 + t / 12.; k = A.kick(t); u = t / 96.; S.beat(t, eq=.45, burst=.07 * k); Sh.set(t); S.glass = .55 + .45 * k if top else 1.
             if cam == 'dj': P = {**STAND, 'chest': (16 + 4 * hit(b), 0, 6 * math.sin(math.pi * b / 2)), 'head': (12 + 13 * hit(b), 0, 8 * math.sin(math.pi * b / 2)), 'wl.L': (.12, -.36, -.27 + .02 * hit(b)), 'wl.R': (.10 + .06 * math.sin(math.pi * b), -.38, -.27), 'el.L': (1, .5, -.4), 'el.R': (1, .5, -.4), 'curl.L': .3, 'curl.R': .3}; P = blend(P, {**P, **UPR, 'head': (-6, 0, 0)}, ease((t % 96 - 52) / 8.) * (1 - ease((t % 96 - 90) / 6.))); S.pose(P, loc=lead, wind=(-.3, .4, .1), time=t / 24, ring=4 + 6 * k)
             elif cam == 'back': P, z = jump(b); S.pose(blend(wave(b), P, .0), loc=lead, wind=(-.3, .4, .1), time=t / 24, ring=4 + 6 * k)
             else: S.pose(catch(b), loc=lead, R=RZ(16 if cam == 'duo' else 0), wind=(-.3, .4, .08), time=t / 24, pulse=.7 + 1.4 * k, ring=4 + 6 * k)

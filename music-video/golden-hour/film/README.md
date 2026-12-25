@@ -19,6 +19,9 @@ It replaces the first Blender pipeline in the folder above, because that one fli
 - `cams.py`, `cams/`: camera data, so words can stand inside a scene
 - `exp.py`: exports the film in eight parts and joins them with the sound
 - `need.py`, `pq.py`, `qafull.py`, `flick2.py`: checks: which pictures are still missing, jumps inside a scene, flashes and blinks in the finished film, flicker per scene
+- `blink.py`, `tiles.py`: finds small spots that blink from picture to picture and shows them large
+- `pops.py`, `popmap.py`, `sway.py`: big things that jump away and back within a few pictures, and how far the houses swing on the beat (never more than about 30 pixels)
+- `motion.py`: jerks in the camera or in his body, from the camera data alone (before anything is rendered)
 - `cut10.py`: the 10-second piece; `thumb.py`: thumbnail tests
 - `guide.py`: a guide soundtrack for checking the cut, made from the public 30-second preview
 
