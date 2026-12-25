@@ -2,7 +2,7 @@
 import sys, os, json, subprocess as sp
 os.environ.setdefault('THREADS', '1'); [os.environ.setdefault(k, '1') for k in ('OMP_NUM_THREADS', 'OPENBLAS_NUM_THREADS')]
 import importlib, time, numpy as np
-LONG = dict(st_feet=(.50, 14), st_upb=(.80, 12), st_up=(.80, 12))              # shots with stairs rushing by: longer shutter, more moments, so that the steps do not shimmer
+LONG = dict(st_feet=(.50, 14), st_upb=(.80, 12), st_up=(.80, 12), tunnel=(.45, 16))              # shots with stairs rushing by: longer shutter, more moments, so that the steps do not shimmer
 def enc(p, fmt, W, H, pf, crf): return sp.Popen(['ffmpeg', '-v', 'error', '-y', '-f', 'rawvideo', '-pix_fmt', fmt, '-s', f'{W}x{H}', '-r', '24', '-i', '-', '-c:v', 'libx264', '-preset', 'veryfast', '-crf', str(crf), '-pix_fmt', pf, '-x264-params', 'threads=2:keyint=24', p], stdin=sp.PIPE)
 def job(E, G, name, f0, f1, N=8, lib=None, aud=None, d='plates'):
     b = f'{d}/{name}_{f0:05d}'

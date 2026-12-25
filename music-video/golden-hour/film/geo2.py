@@ -74,7 +74,7 @@ class TunnelGeo:
     def mesh(s):
         o = []
         for i, g in enumerate(s.g):
-            k = math.floor(s.off / s.gap); z = (i + 1) * s.gap - (s.off - k * s.gap); j = i + k; g.C = s.o0 + np.array([math.sin(j * 1.9) * .5, -z, math.cos(j * 2.3) * .4]); v = g.build(s.A.bands(s.f), s.f * .012 * (1 if j % 2 else -1) + j * .7, .10 * s.A.kick(s.f)).copy(); q = v[:, :3] - g.C; rr = np.hypot(q[:, 0], q[:, 2]); keep = rr.reshape(-1, 3).min(1) > s.R * .50; v[np.repeat(~keep, 3), :3] = g.C; o.append(v)
+            k = math.floor(s.off / s.gap); z = (i + 1) * s.gap - (s.off - k * s.gap); j = i + k; g.C = s.o0 + np.array([math.sin(j * 1.9) * .5, -z, math.cos(j * 2.3) * .4]); v = g.build(s.A.bands(s.f), s.f * .012 * (1 if j % 2 else -1) + j * .7, .10 * s.A.kick(s.f)).copy(); q = v[:, :3] - g.C; rr = np.hypot(q[:, 0], q[:, 2]); keep = rr.reshape(-1, 3).min(1) > s.R * .45; v[np.repeat(~keep, 3), :3] = g.C; w = s.off / s.gap - k; w = w * w * (3 - 2 * w) if i == s.n - 1 else 1.; v[:, :3] = g.C + (v[:, :3] - g.C) * w; o.append(v)
         return np.concatenate(o)
 def headwear():
     """hair and hats for the dancers, in the hero's rest pose: name -> (verts, faces, material, 0..1 value)"""
