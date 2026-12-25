@@ -10,7 +10,7 @@ ffmpeg -v error -y -i out/film.mp4 $X -b:v 4300k -maxrate 10M -bufsize 14M -pass
 mkdir -p "$S/page2/site"; W="$S/page2/site"; V="scale=1280:720:flags=lanczos"
 ffmpeg -v error -y -i out/film.mp4 -vf $V $X -b:v 1050k -maxrate 3500k -bufsize 6M -pass 1 -passlogfile out/p720 -an -f mp4 /dev/null
 ffmpeg -v error -y -i out/film.mp4 -vf $V $X -b:v 1050k -maxrate 3500k -bufsize 6M -pass 2 -passlogfile out/p720 -c:a aac -b:a 112k $C "$W/golden-hour.mp4"; say "page mp4 $(stat -c %s "$W/golden-hour.mp4")"
-i=0; for t in 2 21.5 30.1 40.4 57.5 79.8 88.6 112.2 120.4 136.1 168.7 188.2; do i=$((i+1)); ffmpeg -v error -y -ss $(python3 -c "print($t+${OFFS:-0.75})") -i out/film.mp4 -frames:v 1 -vf "crop=1430:804:245:138,scale=640:360:flags=area" -q:v 4 "$W/s$i.jpg"; done
+./tiles12.sh
 say "page pictures done"
 P="-r 24 -fps_mode cfr -c:v libvpx-vp9 -b:v 980k -maxrate 3000k -g 96 -row-mt 1 -tile-columns 2 -threads 4 -pix_fmt yuv420p -color_primaries bt709 -color_trc bt709 -colorspace bt709"
 ffmpeg -v error -y -i out/film.mp4 -vf $V $P -cpu-used 4 -pass 1 -passlogfile out/pvp9 -an -f webm /dev/null

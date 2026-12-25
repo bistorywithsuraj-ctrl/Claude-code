@@ -203,8 +203,9 @@ def n5(c):
     """time stands still, the words hang in the air round him"""
     f = c.f; sf = c.cut.sfo('bullet', f); A = track('bullet').A(sf, c.fin); cen = track('bullet').val('w_hips', sf); eye = track('bullet').val('loc', sf); R = 1.75; al = ez((f - 3217) / 8.) * (1 - ez((f - 3258.5) / 5.5)); h = .37; w_ = (cen - eye) * (1, 1, 0); dd = np.linalg.norm(w_); w_ /= dd
     if al <= 0: return
+    T_ = track('bullet'); side = lambda q: (lambda e, m: math.atan2(e[1] - m[1], e[0] - m[0]))(T_.val('loc', q), T_.val('w_hips', q)); turn = math.radians(-20 - 20) + .65 * (side(sf) - side(10.))      # the ring turns along with the camera: its letters pass at a third of the speed (a pattern that moves half a letter per picture flickers), BENDS is in front when it is sung
     L, w, hp = letters('AND THE SHADOW BENDS', 'jost-900', .06); s_ = h / hp; J = []
-    for p, x in L: a = math.radians(-20) + x * s_ / R; q = v3(cen[0] + R * math.cos(a), cen[1] + R * math.sin(a), 0); s1 = (q - cen) @ w_ / R; q[2] = eye[2] + (cen[2] - .20 + .42 * s1 - eye[2]) * (dd + s1 * R) / dd; n = v3(math.cos(a), math.sin(a), 0); J.append((np.linalg.norm(q - eye), (eye - q) @ n > 0, p, q, v3(-math.sin(a), math.cos(a), 0), n))
+    for p, x in L: a = turn + x * s_ / R; q = v3(cen[0] + R * math.cos(a), cen[1] + R * math.sin(a), 0); s1 = (q - cen) @ w_ / R; q[2] = eye[2] + (cen[2] - .20 + .42 * s1 - eye[2]) * (dd + s1 * R) / dd; n = v3(math.cos(a), math.sin(a), 0); J.append((np.linalg.norm(q - eye), (eye - q) @ n > 0, p, q, v3(-math.sin(a), math.cos(a), 0), n))
     for d, front, p, q, ex, n in sorted(J, key=lambda j: -j[0]):
         if pr(A, q)[2] < .35: continue
         near = (q - eye) @ (cen - eye) / np.linalg.norm(cen - eye) < np.linalg.norm(cen - eye); cv = c.L() if near else c.B(); cv.save(); c.cut.push(cv, f); a_ = al * min(1., max(0., (d - .45) / .5)); X = ex if front else ex; b = p.computeTightBounds()

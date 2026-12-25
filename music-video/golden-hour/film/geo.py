@@ -34,6 +34,7 @@ def greens(rng):
 def land():
     xs = np.linspace(-240, 240, 161); ys = np.linspace(-60, 190, 126); X, Y = np.meshgrid(xs, ys); C = coast(X); Z = ground(X, Y); d = Y - C; Z = np.where(d < 5, -.9 + .20 * np.clip(d + 4.5, -2, 9.5), Z + 1.0); v = np.stack([X, Y, Z], -1).reshape(-1, 3); n = len(xs); F = [(j * n + i, j * n + i + 1, (j + 1) * n + i + 1, (j + 1) * n + i) for j in range(len(ys) - 1) for i in range(n - 1)]; q = d.ravel()
     o = soup(v, F, MI['land'], .5, np.stack([q, q], 1)); T, _ = fan(F); fn = np.cross(v[T[:, 1]] - v[T[:, 0]], v[T[:, 2]] - v[T[:, 0]]); N = np.zeros_like(v); [np.add.at(N, T[:, k], fn) for k in range(3)]; o[:, 3:6] = nrm(N)[T].reshape(-1, 3); return o
+CALM = [.15, 2.4, .6, .5, 1.]          # height, width, speed of the rings on the water, speed of the waves, height of the waves: a facet may tilt only a little from picture to picture, or its mirror picture is a new one every time (that flickers)
 class SeaGeo:
     """stained-glass water: jittered triangles that ride slow waves"""
     def __init__(s, seed=2, y0=14., far=-900, fine=1.7, cst=None):
@@ -42,9 +43,10 @@ class SeaGeo:
         while y > far: st = fine + max(0, -y - 20) * .042; hw = 70 + (-y + 20) * 1.1; nx = int(2 * hw / st / 1.5); x = np.linspace(-hw, hw, nx) + rng.uniform(-.42, .42, nx) * st * 1.5; P.append(np.stack([x, y + rng.uniform(-.40, .40, nx) * st], 1)); y -= st
         P = np.vstack(P); T = Delaunay(P).simplices; c = P[T].mean(1); ok = c[:, 1] < cst(c[:, 0]) + 1.5; T = T[ok]; a = P[T]; cr = (a[:, 1, 0] - a[:, 0, 0]) * (a[:, 2, 1] - a[:, 0, 1]) - (a[:, 1, 1] - a[:, 0, 1]) * (a[:, 2, 0] - a[:, 0, 0]); T[cr < 0] = T[cr < 0][:, ::-1]; s.P, s.T, s.ph = P, T, rng.uniform(0, 6.28, len(P)); s.o = np.zeros((len(T) * 3, 10), 'f4'); s.o[:, 6] = MI['sea']; s.o[:, 7] = np.repeat(rng.uniform(0, .999, len(T)), 3)
     def at(s, t, ripples=(), amp=1., wave=None):
+        t_ = t; t = t * CALM[3]; amp = amp * CALM[4]
         x, y = s.P.T; far = np.clip((-y - 10) / 200, 0, 1); a = (.16 + .55 * far) * amp; z = a * (np.sin(x * .33 + t * .9 + s.ph * .35) * .5 + np.sin(y * .41 - t * 1.1 + s.ph * .5) * .5 + .45 * np.sin(s.ph + t * 1.25)); z -= .12
-        for (cx, cy, r, w, h) in ripples: d = np.hypot(x - cx, y - cy); z = z * (1 - .85 * np.exp(-(d / 9.) ** 2)) + h * np.exp(-((d - r) / w) ** 2) * np.cos((d - r) / w * 1.5)
-        if wave is not None: z = z + wave(x, y, t)
+        for (cx, cy, r, w, h) in ripples: r, w, h = r * CALM[2], w * CALM[1], h * CALM[0]; d = np.hypot(x - cx, y - cy); z = z * (1 - .85 * np.exp(-(d / 9.) ** 2)) + h * np.exp(-((d - r) / w) ** 2) * np.cos((d - r) / w * 1.5)
+        if wave is not None: z = z + wave(x, y, t_)
         V = np.stack([x, y, z], 1).astype('f4')[s.T]; n = np.cross(V[:, 1] - V[:, 0], V[:, 2] - V[:, 0]); n /= np.linalg.norm(n, axis=1, keepdims=True); s.o[:, :3] = V.reshape(-1, 3); s.o[:, 3:6] = np.repeat(n, 3, 0); return s.o
 SUN_C = np.array([0, -430., 86.]); SUN_R = 60.
 class SunGeo:
@@ -70,11 +72,13 @@ class SunGeo:
 class ShardGeo:
     """drifting triangles of coloured glass"""
     def __init__(s, n, lo, hi, vel=(0, 0, 0), size=(.02, .07), seed=5):
-        s.r = r = np.random.default_rng(seed); s.lo, s.hi = np.array(lo, float), np.array(hi, float); s.p = r.uniform(s.lo, s.hi, (n, 3)); s.v = np.array(vel, float) * r.uniform(.5, 1.5, (n, 1)); s.ph = r.uniform(0, 6.28, (n, 4)); s.sz = r.uniform(*size, n); s.ax = nrm(r.normal(size=(n, 3))); s.sp = r.uniform(.03, .11, n) * r.choice([-1, 1], n); s.sh = r.uniform(.45, 1.0, (n, 3)); s.n = n; s.o = np.zeros((n * 3, 10), 'f4'); s.o[:, 6] = MI['shard']; s.o[:, 7] = np.repeat(r.uniform(0, .999, n), 3); s.out = None; s.grow = 1.; s.f = 0.; s.d0 = None
+        s.r = r = np.random.default_rng(seed); s.lo, s.hi = np.array(lo, float), np.array(hi, float); s.p = r.uniform(s.lo, s.hi, (n, 3)); s.v = np.array(vel, float) * r.uniform(.5, 1.5, (n, 1)); s.ph = r.uniform(0, 6.28, (n, 4)); s.sz = r.uniform(*size, n); s.ax = nrm(r.normal(size=(n, 3))); s.sp = r.uniform(.03, .11, n) * r.choice([-1, 1], n); s.sh = r.uniform(.45, 1.0, (n, 3)); s.n = n; s.o = np.zeros((n * 3, 10), 'f4'); s.o[:, 6] = MI['shard']; s.o[:, 7] = np.repeat(r.uniform(0, .999, n), 3); s.out = None; s.grow = 1.; s.f = 0.; s.d0 = None; s.eye = None
     def explode(s, seed=2): r = np.random.default_rng(seed); s.d0 = nrm(r.normal(size=(s.n, 3)) + [0, .35, 0]); s.k0 = r.uniform(.35, 1.25, s.n); return s
     def set(s, f, out_=None, grow=1.): s.f, s.out, s.grow = f, out_, grow
     def mesh(s):
         f = s.f; sp_ = s.hi - s.lo; p = s.p + s.v * f + .05 * np.sin(f * .11 + s.ph[:, :3]) * [1, 1, 1.4]; q = np.mod(p - s.lo, sp_) / sp_; p = s.lo + q * sp_; ed = np.clip(np.minimum(q, 1 - q).min(1) / .06, 0, 1)          # shrink to nothing at the edge of the box: no popping
+        if s.eye is not None:                                                         # a piece that would shoot past the lens (seen in one picture only: a flash) shrinks away before it gets there
+            a_, b_, fp, sh = s.eye; d_ = np.linalg.norm(p - (a_ + b_) / 2, axis=1) + 1e-6; k_ = np.clip((np.linalg.norm(b_ - a_) / sh / d_ * fp - 160.) / 220., 0, 1); ed = ed * (1 - k_ * k_ * (3 - 2 * k_)) * np.minimum(1., 90. / (s.sz * fp / d_ + 1e-6))
         if s.out is not None: c, d, k = s.out; p = np.array(c) + s.d0 * (.10 + d * s.k0[:, None] * k); ed = 1.
         a = s.ph[:, 3] + s.sp * f; u = nrm(np.cross(s.ax, [.3, .5, .81])); w = np.cross(s.ax, u); V = []
         for i in range(3): t = 2 * np.pi * i / 3; d = u * math.cos(t) + w * math.sin(t); d = d * np.cos(a)[:, None] + np.cross(s.ax, d) * np.sin(a)[:, None]; V.append(p + d[:, [1, 2, 0]] * (s.sz * s.sh[:, i] * s.grow * ed)[:, None])

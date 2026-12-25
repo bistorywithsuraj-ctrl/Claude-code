@@ -96,10 +96,12 @@ class Scene:
                     lim = s.cfg.get('sway', 30.) * np.linalg.norm(I[:, [3, 7, 11]] - s.cam.loc, axis=1) * 36. / s.cam.lens / (960. * np.abs(I[:, 10]) * m.hi[2]); a = a / np.sqrt(1 + (a / lim) ** 2)      # never more than about 30 px on the screen, however near a house is
                     k = np.array([s.A.swing(max(q, 0.)) for q in ph]) * a; q = 1 - .14 * k; I[:, [0, 1, 4, 5]] *= q[:, None]; I[:, 10] *= 1 + .50 * k
                 m.cur = I
-        for p in s.props: p.up()
+        for p in s.props:
+            if hasattr(p.g, 'eye'): p.g.eye = getattr(s, 'eyes', None)
+            p.up()
     def frame(s, fr, f, N=8, shutter=.5, layers=(None, None), fin=None, raw=False, info=None):
         """one finished 8-bit frame (H, W, 3) at time f"""
-        E = s.E; W, H = E.W, E.H; c = E.c; t0, t1 = f - shutter / 2, f + shutter / 2; s.rec = {}; fr(t0); camA = s.cam; s.t = t0; mA = dict(s.marks); fr(t1); camB = s.cam; s.flush(); C = {**s.cfg}; K = s.sky; s.C = C
+        E = s.E; W, H = E.W, E.H; c = E.c; t0, t1 = f - shutter / 2, f + shutter / 2; s.rec = {}; fr(t0); camA = s.cam; s.t = t0; mA = dict(s.marks); fr(t1); camB = s.cam; s.eyes = (camA.loc, camB.loc, 960. * (camA.lens + camB.lens) / 36., max(shutter, 1e-3)); s.flush(); C = {**s.cfg}; K = s.sky; s.C = C
         for h in s.heroes:
             r = s.rec.get(id(h))
             if r: h.data(r[0], r[-1])
@@ -126,7 +128,7 @@ class Scene:
         # ---- flat sun picture + water mirror
         E.sfb.use(); E.sfb.clear(0, 0, 0, 0, depth=1.); M = np.eye(4); q = s.sun.R * 2.6; M[0, :3], M[1, :3], M[2, :3] = sx / q, sy / q, -sf / (q * 4); M[:3, 3] = -M[:3, :3] @ s.sun.C; E.U(E.spr, VP=M); s.sunm.draw(E.spr); E.stx.build_mipmaps(); E.stx.filter = (mgl.LINEAR_MIPMAP_LINEAR, mgl.LINEAR); E.stx.repeat_x = E.stx.repeat_y = False
         vis = s.cull(cm)
-        E.rfb.use(); E.rfb.clear(0, 0, 0, 0, depth=1.)
+        mir = E.rms or E.rfb; mir.use(); mir.clear(0, 0, 0, 0, depth=1.)
         if s.sea:
             R = np.diag([1., 1., -1., 1.]); w0 = getattr(s, 'w0', -.12); R[2, 3] = 2 * w0; VP = cm.VP @ R; eye = cm.loc * [1, 1, -1] + [0, 0, 2 * w0]; fl = np.array([.62, .20, .10], 'f4')
             for p in (E.rpw, E.rph): E.U(p, VP=VP, EYE=eye.astype('f4'), ZCLIP=w0 + .02, FOGL=fl)
@@ -135,6 +137,8 @@ class Scene:
                 if not p.hide and p.m: p.m.draw(E.rpw)
             for h in s.heroes:
                 if not getattr(h, 'shadow_only', False): h.draw(E.rph, .5)
+            if E.rms: c.copy_framebuffer(E.rfb, E.rms)
+            if E.rmip: E.rt.build_mipmaps(); E.rt.filter = (mgl.LINEAR_MIPMAP_LINEAR, mgl.LINEAR)
         # ---- sub-frames: every one has its own time and its own sub-pixel offset
         vis = s.order(vis, cm); E.af.use(); E.af.clear(0, 0, 0, 0); ha = s.m2.get('chest'); zf = C['zf'] or (ha[2] if ha is not None and ha[2] > 0 else 60.); su = s.m2['sun']; px = H / 1080.; hs = s.H; hR = getattr(s, 'hR', np.eye(3)); lcx, lcz = hR[:, 0].astype('f4'), hR[:, 2].astype('f4')
         S1 = dict(RES=(float(W), float(H)), WGT=1. / N, PXS=px, AOR=float(C['ao']), BOUNCE=float(C['bounce']), S0R=(float(r0), float(r1)), HX=float(C['hx']), ZF=float(zf), RAYK=1., FOGW=hx(K['fw']), FOGC=hx(K['fc']), DOTP=float(C['dot']), DOTK=float(C['dotk']), HATK=float(C['hat']), INKK=float(C['ink']), LENSM=float(C['lens']), LCR=float(C['lcr']), LCX=lcx, LCZ=lcz, TEX=float(f), L0=L0, L1=L1, G0=0, G1=1, G2=2, REFL=3, S0=4, S1=5)
