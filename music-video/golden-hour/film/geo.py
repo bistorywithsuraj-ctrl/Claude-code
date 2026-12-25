@@ -36,11 +36,14 @@ def land():
     o = soup(v, F, MI['land'], .5, np.stack([q, q], 1)); T, _ = fan(F); fn = np.cross(v[T[:, 1]] - v[T[:, 0]], v[T[:, 2]] - v[T[:, 0]]); N = np.zeros_like(v); [np.add.at(N, T[:, k], fn) for k in range(3)]; o[:, 3:6] = nrm(N)[T].reshape(-1, 3); return o
 CALM = [.15, 2.4, .6, .5, 1.]          # height, width, speed of the rings on the water, speed of the waves, height of the waves: a facet may tilt only a little from picture to picture, or its mirror picture is a new one every time (that flickers)
 class SeaGeo:
-    """stained-glass water: jittered triangles that ride slow waves. It ends at the coast; near: goes on up to this y instead (a scene without land, camera close to the shore)"""
-    def __init__(s, seed=2, y0=14., far=-900, fine=1.7, cst=None, near=None):
+    """stained-glass water: jittered triangles that ride slow waves. It ends at the coast; near: goes on up to this y instead (a scene without land, camera close to the shore); wide: goes on to the horizon at both sides too (a camera that looks along the shore)"""
+    def __init__(s, seed=2, y0=14., far=-900, fine=1.7, cst=None, near=None, wide=False):
         from scipy.spatial import Delaunay
         rng = np.random.default_rng(seed); P = []; y = y0; cst = cst or coast
         while y > far: st = fine + max(0, -y - 20) * .042; hw = 70 + (-y + 20) * 1.1; nx = int(2 * hw / st / 1.5); x = np.linspace(-hw, hw, nx) + rng.uniform(-.42, .42, nx) * st * 1.5; P.append(np.stack([x, y + rng.uniform(-.40, .40, nx) * st], 1)); y -= st
+        r = 100.
+        while wide and r < -far:
+            st = fine + (r - 20) * .042; g = np.arange(-np.pi, 0, 1.5 * st / r); g = g + rng.uniform(-.4, .4, len(g)) * 1.5 * st / r; q = r + rng.uniform(-.4, .4, len(g)) * st; p = np.stack([q * np.cos(g), q * np.sin(g)], 1); P.append(p[(np.abs(p[:, 0]) > 70 + (20 - p[:, 1]) * 1.1 + .8 * st) & (p[:, 1] < 0)]); r += st
         P = np.vstack(P); T = Delaunay(P).simplices; c = P[T].mean(1); ok = c[:, 1] < cst(c[:, 0]) + 1.5; T = T[ok] if near is None else np.vstack([T[ok], T[~ok & (c[:, 1] < near)]]); a = P[T]; cr = (a[:, 1, 0] - a[:, 0, 0]) * (a[:, 2, 1] - a[:, 0, 1]) - (a[:, 1, 1] - a[:, 0, 1]) * (a[:, 2, 0] - a[:, 0, 0]); T[cr < 0] = T[cr < 0][:, ::-1]; s.P, s.T, s.ph = P, T, rng.uniform(0, 6.28, len(P)); s.o = np.zeros((len(T) * 3, 10), 'f4'); s.o[:, 6] = MI['sea']; s.o[:, 7] = np.repeat(rng.uniform(0, .999, len(T)), 3)
     def at(s, t, ripples=(), amp=1., wave=None):
         t_ = t; t = t * CALM[3]; amp = amp * CALM[4]

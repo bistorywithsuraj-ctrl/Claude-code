@@ -25,7 +25,7 @@ It replaces the first Blender pipeline in the folder above, because that one fli
 - `boil.py`, `seaflow.py`: nervous surfaces: how much the picture, or only the water, changes from one picture to the next once the camera movement is taken out
 - `nearbits.py`: paper pieces that would flash past the lens, worked out from the scenes without rendering; the engine now shrinks such pieces away before they get there
 - `dense.py`: overview sheets of the whole film, four pictures a second
-- `holes.py`: searches every scene for places below the horizon where no surface is, so the empty sky behind the world would show
+- `holes.py`: searches every scene for places below the horizon where no surface is, so the empty sky behind the world would show, and for a sea that ends before the horizon
 - `keys.py`, `pulse.py`: compressed copies: puts the points where a copy renews its whole picture onto the scene changes, and measures whether a copy 'breathes' in calm shots
 - `calmtest.py`: a quick half-size test of a few pictures of a scene; `shrink.py`: shimmer in a small player window
 - `trs.py`, `seq.py`, `over.py`, `strip.py`: sheets to look at: every scene change picture by picture, pictures in a row, the whole film one picture a second

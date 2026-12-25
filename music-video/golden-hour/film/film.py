@@ -59,6 +59,7 @@ def solo(cam, sky=None, move=catch, b0=0.):
     """the signature move on his own roof, several cameras"""
     def make(E, A):
         S = Scene(E, A, sunC=dict(back=(26, -430, 92)).get(cam, (-40, -430, 80)), sunR=96, key=5.1, amb=1.08, keep=lambda x, y: y < 2 or y > 13.5, sp=5.5, rays=.5, flare=.35 if cam == 'back' else 0., hx=1.15, mis=2.2, haze=.2, sky=sky); roofset(S); S.fill((-.3, -1, -.3) if cam == 'back' else (.4, 1, -.3), 2.4, '#b09aff'); S.fill((.5, -.8, -.25) if cam == 'back' else (-.7, .4, -.2), 1.4, '#ff9a5a'); Sh = S.prop(ShardGeo(70, (-7, 3, TOP), (5, 12, TOP + 5), (.01, .02, .008)), 242); pos = v3(-1.2, 7.6, TOP + .02)
+        if cam == 'side': S.sea = SeaGeo(wide=True)          # looks along the shore: without this the water ends in a slanted line
         def fr(t):
             b = b0 + t / 12.; k = A.kick(t); S.pose(move(b), loc=pos, R=RZ(0), wind=(-.35, .5, .08), time=t / 24, pulse=.7 + 1.5 * k, ring=4 + 6 * k); S.beat(t, eq=.5, burst=.07 * k); Sh.set(t); u = t / 96.
             if cam == 'front': S.camera(pos + v3(.7 - 1.3 * u, -4.3 + .3 * u, 1.05 + .25 * u), pos + v3(0, 0, 1.12), 29, 3 - 5 * u)
