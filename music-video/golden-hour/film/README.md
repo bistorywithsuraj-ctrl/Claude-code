@@ -17,10 +17,11 @@ It replaces the first Blender pipeline in the folder above, because that one fli
 - `cut.py`, `post2.py`: the edit tool: transitions, layers, black paper bars, export
 - `fx.py`, `fx3.py`: lettering: comic boxes, solid words standing in the 3D world, words that break or bend, neon, lamps, comic pages
 - `cams.py`, `cams/`: camera data, so words can stand inside a scene
-- `exp.py`: exports the film in eight parts and joins them with the sound
+- `exp.py`: exports the film in 16 parts and joins them with the sound; `auto.py` exports a part by itself as soon as its pictures are there; `finish.sh` makes the copies for sharing and for a web page
 - `need.py`, `pq.py`, `qafull.py`, `flick2.py`: checks: which pictures are still missing, jumps inside a scene, flashes and blinks in the finished film, flicker per scene
 - `blink.py`, `tiles.py`: finds small spots that blink from picture to picture and shows them large
 - `pops.py`, `popmap.py`, `sway.py`: big things that jump away and back within a few pictures, and how far the houses swing on the beat (never more than about 30 pixels)
+- `trs.py`, `seq.py`, `over.py`, `strip.py`: sheets to look at: every scene change picture by picture, pictures in a row, the whole film one picture a second
 - `motion.py`: jerks in the camera or in his body, from the camera data alone (before anything is rendered)
 - `cut10.py`: the 10-second piece; `thumb.py`: thumbnail tests
 - `guide.py`: a guide soundtrack for checking the cut, made from the public 30-second preview
@@ -34,8 +35,8 @@ pip install numpy scipy opencv-python-headless moderngl skia-python librosa soun
 python3 ../hero_build.py                    # once, with Blender's Python: builds ../hero.pkl
 LIB=film4 python3 farm2.py                  # all scenes -> plates/   (about 5 hours on 4 CPU cores)
 python3 mkhalf.py pn_duo pn_side pn_front raise_ solo_front crew pn_dj solo_low
-python3 exp.py check                        # which of the eight parts are ready to export
-PROCS=2 python3 exp.py A B C D E F G H      # the parts -> out/
+python3 exp.py check                        # which parts are ready to export
+PROCS=2 python3 exp.py A B B2 C C2 C3 C4 D E F F2 F3 G G2 H H2      # the parts -> out/
 python3 exp.py join film.mp4 song.wav       # the finished film with the song from 0:00
 python3 qafull.py film.mp4                  # length, flashes, blinks, dark or still frames
 python3 cut.py cutfull still 1316,3236      # single finished frames -> out/

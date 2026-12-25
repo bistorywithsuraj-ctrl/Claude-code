@@ -44,6 +44,14 @@ class Cut:
     """T: list of dict(t=start, s=shot or function, a=source frame at t, sp=speed, fin=dict or f->dict, tr=(kind, before, after, params)); O: list of (f0, f1, function(c))"""
     def __init__(s, n, T, O=(), lib='shots', aud='aud.npz', song=None, ss=0., d='plates'): s.n, s.T, s.O, s.lib, s.audf, s.song, s.ss, s.d = n, sorted(T, key=lambda q: q['t']), list(O), lib, aud, song, ss, d; s.E = None; s.C = {}; s.now = 0
     def srcf(s, e, f): return e.get('a', e['t']) + (f - e['t']) * e.get('sp', 1)
+    def sfo(s, n, f):
+        """source picture of shot n at film time f - also while the change to the next shot runs, when c.sf already belongs to the new one"""
+        i = min((i for i, e in enumerate(s.T) if e['s'] == n), key=lambda i: max(s.span(i)[0] - f, f - s.span(i)[1] + 1, 0)); return s.srcf(s.T[i], f)
+    def push(s, L, f):
+        """a zoom out of a shot carries its letters along (L.save() first)"""
+        for e in s.T:
+            tr = e.get('tr')
+            if tr and tr[0] == 'zoom' and e['t'] - tr[1] <= f < e['t'] and isinstance(tr[3], dict): x, y, z = tr[3]['G'][:3]; k = math.exp(ez((f - (e['t'] - tr[1]) + .5) / (tr[1] + tr[2])) * z); L.translate(x, y); L.scale(k, k); L.translate(-x, -y)
     def span(s, i): e = s.T[i]; nx = s.T[i + 1] if i + 1 < len(s.T) else None; return e['t'] - (e['tr'][1] if 'tr' in e else 0), (nx['t'] + (nx['tr'][2] if 'tr' in nx else 0) if nx else s.n)
     def need(s):
         """frames wanted from every shot"""

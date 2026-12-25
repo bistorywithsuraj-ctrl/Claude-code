@@ -28,7 +28,7 @@ def foot(c, a, l='OMAR', r='POP HOUSE ANTHEM'):
 shot(0, 'sea', fin=lambda f: dict(FADE=1 - ez((f + 2) / 12.)))
 @over(0, 100)
 def o_title(c):
-    f = c.f; A = track('sea').A(c.sf, c.fin); h = 6.0; o = v3(0, -92, 0); L = c.L(); foot(c, ez((f - 40) / 12.) * (1 - ez((f - 84) / 8.)))
+    f = c.f; A = track('sea').A(c.cut.sfo('sea', f), c.fin); h = 6.0; o = v3(0, -92, 0); L = c.L(); foot(c, ez((f - 40) / 12.) * (1 - ez((f - 84) / 8.)))
     if f > 88: hole(c, 96, 8, 3, c.m['sun'] if f < 92 else (960, 480))
     each = lambda i, n: dict(dz=-(1 - eo((f - 16 - 2.1 * i) / 30., 3.4)) * h * 1.25 + .10 * math.sin(f * .11 + i * .7))
     c.k and None; mirror(L, A, 'GOLDEN HOUR', o, RX, UP, h, 0., f, '#2a0f3c', .55 * ez((f - 18) / 20.), 7., each=each); L.save(); above(L, A, o, RX); word(L, A, 'GOLDEN HOUR', o, RX, UP, h, 'ink', depth=.30, each=each, n=12); L.restore()
@@ -121,7 +121,7 @@ def w_drift(c):
     far = eo((f - 1167) / 14., 2.6); X = 3.6 - .030 * (f - 1170)
     if far > 0: o = v3(X, y - 22 - .10 * (f - 1170), 0); each = lambda i, n: dict(dz=.12 * math.sin(f * .08 + 1) - (1 - far) * 5.); mirror(L, A, 'OUT', o, RX, UP, 2.75, 0., f, '#5a1a4a', .45 * far * go, 4., each=each); L.save(); above(L, A, o, RX); word(L, A, 'OUT', o, RX, UP, 2.75, 'white', depth=.30, each=each, n=8, al=go); L.restore()
     raft(((1.14, .60, ('WHERE', 'THE'), (1184, 1194)), (0., 1., ('OCEAN', 'ENDS'), (1198, 1213))), -15.7, y - 3., 2.0, 1.7, .56)
-@over(1250, 1288, 6)
+@over(1250, 1284, 6)
 def w_breaks(c):
     f = c.f; L = c.L()
     if f >= 1284: return
@@ -146,7 +146,10 @@ HIT = lambda t, z=1.: dict(G=(960, 520, z))
 shot(1344, 'fold_fly', a=0, tr=('zoom', 5, 4, lambda a, b: (a['sun'][0], a['sun'][1], 1.5)), fin=punch(1344, .012, 12.))
 shot(1440, 'solo_front', a=0, tr=('zoom', 4, 4, lambda a, b: (a['sun'][0], a['sun'][1], 1.3)), fin=punch(1440, .012, 7.))
 shot(1536, 'solo_low', a=0, fin=punch(1536, .014)); shot(1560, 'shoes', a=0, fin=punch(1560, .016)); shot(1584, 'solo_side', a=48, fin=punch(1584, .014)); shot(1608, 'solo_low', a=72, fin=punch(1608, .014))
-O += [(1536, 1560, lambda c: echo(c.B(), 'solo_low', c.sf, c.fin, al=.80)), (1608, 1632, lambda c: echo(c.B(), 'solo_low', c.sf, c.fin, al=.80))]
+def trail(c, n, al, **k):
+    """echoes that fly on with the zoom into the next shot"""
+    L = c.B(); L.save(); c.cut.push(L, c.f); echo(L, n, c.cut.sfo(n, c.f), c.fin, al=al, **k); L.restore()
+O += [(1536, 1560, lambda c: echo(c.B(), 'solo_low', c.sf, c.fin, al=.80)), (1608, 1632, lambda c: trail(c, 'solo_low', .80))]
 shot(1632, 'vinyl', a=0, tr=('zoom', 4, 4, dict(G=(960, 520, 1.2))), fin=punch(1632, .012)); shot(1728, 'eqtown', a=0, fin=punch(1728, .010), tr=('slide', 5, 4, dict(G=(1., 0, 0, 0)))); shot(1776, 'solo_back', a=48, fin=punch(1776, .012))
 shot(1824, 'crew', a=0, fin=punch(1824, .008))
 # how to dance it: four pictures, two beats each
@@ -186,27 +189,27 @@ def line(c, J, y, size, f, st, k, gone=1e9, gap=.40, tr=.05, bob=None, w=5.2, pr
     al < 1 and L.restore()
 GO, PI, BU, OR = '#ffb52e', '#ff4f8b', '#4fa8ff', '#ff7a2e'
 shot(2880, 'raise_', a=0, tr=('fade', 5, 4), fin=punch(2880, .008)); shot(2976, 'roofs', a=0, fin=lambda f: dict(SC=1.32 - .10 * ez((f - 2976) / 96.) + .008 * math.exp(-((f % 12) / 4.5)) * min((f % 12) / 1.5, 1.), OFS=(0., 158. - 60 * ez((f - 2976) / 96.)))); shot(3072, 'wh_town', a=0, fin=punch(3072, .006)); shot(3168, 'nwall', a=0, fin=punch(3168, .010))
-@over(2880, 2978)
-def n1(c): line(c, (('CATCH', 2888, GO), ('THE', 2899, PI), ('LAST', 2902, OR), ('LIGHT', 2916, GO)), 884, 148, c.f, 'neon', c.k, 2926); line(c, (('CATCH', 2936, GO), ('THE', 2946, PI), ('GOLDEN', 2952, GO), ('HOUR', 2964, OR)), 884, 148, c.f, 'neon', c.k, 2971, pre=3)
-@over(2976, 3073)
-def n2(c): line(c, (('FEEL', 2982, GO), ('THE', 2993, OR), ('RHYTHM', 3000, GO)), 884, 158, c.f, 'lamp', c.k, 3020, tr=.08, bob=lambda i, f: -26 * float(c.cut.A.bands(f)[[1, 3, 6][int(i) % 3]]) * ez((f - 3000) / 8.)); line(c, (('FEEL', 3030, GO), ('THE', 3040, OR), ('QUIET', 3048, GO), ('POWER', 3060, OR)), 884, 142, c.f, 'lamp', c.k, 3067, tr=.08, pre=3)
-@over(3072, 3170)
+@over(2880, 2976)
+def n1(c): line(c, (('CATCH', 2888, GO), ('THE', 2899, PI), ('LAST', 2902, OR), ('LIGHT', 2916, GO)), 884, 148, c.f, 'neon', c.k, 2926); line(c, (('CATCH', 2936, GO), ('THE', 2946, PI), ('GOLDEN', 2952, GO), ('HOUR', 2964, OR)), 884, 148, c.f, 'neon', c.k, 2969, pre=3)
+@over(2976, 3072)
+def n2(c): line(c, (('FEEL', 2982, GO), ('THE', 2993, OR), ('RHYTHM', 3000, GO)), 884, 158, c.f, 'lamp', c.k, 3020, tr=.08, bob=lambda i, f: -26 * float(c.cut.A.bands(f)[[1, 3, 6][int(i) % 3]]) * ez((f - 3000) / 8.)); line(c, (('FEEL', 3030, GO), ('THE', 3040, OR), ('QUIET', 3048, GO), ('POWER', 3060, OR)), 884, 142, c.f, 'lamp', c.k, 3065, tr=.08, pre=3)
+@over(3072, 3168)
 def n3(c): sw = lambda i, f: 15 * math.sin(f * .10 - i * .9); line(c, (("WE'RE", 3077, BU), ('DRIFTING', 3080, GO), ('OUT', 3090, BU)), 884, 142, c.f, 'neon', c.k, 3095, bob=sw); line(c, (('WHERE', 3104, BU), ('THE', 3114, BU), ('OCEAN', 3118, GO), ('ENDS', 3133, PI)), 884, 128, c.f, 'neon', c.k, 3160, bob=sw, pre=3)
-@over(3168, 3217)
-def n4(c): line(c, (('WHERE', 3176, GO), ('THE', 3183, GO), ('DAY', 3186, OR), ('BREAKS', 3192, PI)), 890, 138, c.f, 'neon', c.k, 3195); line(c, (('AND', 3204, GO), ('THE', 3210, GO), ('SHADOW', 3212, PI)), 890, 146, c.f, 'neon', c.k, 3240, pre=3)
+@over(3168, 3216)
+def n4(c): L = c.L(); L.save(); c.cut.push(L, c.f); line(c, (('WHERE', 3176, GO), ('THE', 3183, GO), ('DAY', 3186, OR), ('BREAKS', 3192, PI)), 890, 138, c.f, 'neon', c.k, 3195); line(c, (('AND', 3204, GO), ('THE', 3210, GO), ('SHADOW', 3212, PI)), 890, 146, c.f, 'neon', c.k, 3240, pre=3); L.restore()
 shot(3216, 'bullet', a=0, tr=('zoom', 3, 3, dict(G=(960, 460, .7))), fin=dict(SC=1.012))
 @over(3214, 3266, 13)
 def n5(c):
     """time stands still, the words hang in the air round him"""
-    f = c.f; A = track('bullet').A(c.sf, c.fin); cen = track('bullet').val('w_hips', c.sf); eye = track('bullet').val('loc', c.sf); R = 1.75; al = ez((f - 3217) / 8.) * (1 - ez((f - 3257) / 7.)); h = .37; w_ = (cen - eye) * (1, 1, 0); dd = np.linalg.norm(w_); w_ /= dd
+    f = c.f; sf = c.cut.sfo('bullet', f); A = track('bullet').A(sf, c.fin); cen = track('bullet').val('w_hips', sf); eye = track('bullet').val('loc', sf); R = 1.75; al = ez((f - 3217) / 8.) * (1 - ez((f - 3258.5) / 5.5)); h = .37; w_ = (cen - eye) * (1, 1, 0); dd = np.linalg.norm(w_); w_ /= dd
     if al <= 0: return
     L, w, hp = letters('AND THE SHADOW BENDS', 'jost-900', .06); s_ = h / hp; J = []
     for p, x in L: a = math.radians(-20) + x * s_ / R; q = v3(cen[0] + R * math.cos(a), cen[1] + R * math.sin(a), 0); s1 = (q - cen) @ w_ / R; q[2] = eye[2] + (cen[2] - .20 + .42 * s1 - eye[2]) * (dd + s1 * R) / dd; n = v3(math.cos(a), math.sin(a), 0); J.append((np.linalg.norm(q - eye), (eye - q) @ n > 0, p, q, v3(-math.sin(a), math.cos(a), 0), n))
     for d, front, p, q, ex, n in sorted(J, key=lambda j: -j[0]):
         if pr(A, q)[2] < .35: continue
-        near = (q - eye) @ (cen - eye) / np.linalg.norm(cen - eye) < np.linalg.norm(cen - eye); cv = c.L() if near else c.B(); a_ = al * min(1., max(0., (d - .45) / .5)); X = ex if front else ex; b = p.computeTightBounds()
+        near = (q - eye) @ (cen - eye) / np.linalg.norm(cen - eye) < np.linalg.norm(cen - eye); cv = c.L() if near else c.B(); cv.save(); c.cut.push(cv, f); a_ = al * min(1., max(0., (d - .45) / .5)); X = ex if front else ex; b = p.computeTightBounds()
         if a_ < 1: cv.saveLayerAlpha(None, int(255 * a_))
-        nn = n if front else -n; slab(cv, lambda t: plane(A, q - nn * .10 * t, X * s_, UP * s_), p, (b.left(), -hp, b.right(), 0.), STY['gold' if front else 'red'], .1, 6, 13.); a_ < 1 and cv.restore()
+        nn = n if front else -n; slab(cv, lambda t: plane(A, q - nn * .10 * t, X * s_, UP * s_), p, (b.left(), -hp, b.right(), 0.), STY['gold' if front else 'red'], .1, 6, 13.); a_ < 1 and cv.restore(); cv.restore()
 # =============================================================== drop 2: the party
 shot(3264, 'pn_front', a=0, tr=('zoom', 4, 4, dict(G=(960, 520, 1.5))), fin=punch(3264, .014, 12.))
 shot(3360, 'cone', a=0, fin=punch(3360, .020)); shot(3384, 'pn_feet', a=0, fin=punch(3384, .016)); shot(3408, 'pn_low', a=48, fin=punch(3408, .014)); shot(3432, 'cone', a=24, fin=punch(3432, .020))
@@ -238,7 +241,7 @@ shot(3648, Board(3648, 3752, wall(), mos), fin=dict(WAMT=0.))
 shot(3744, 'pn_side', a=0, tr=('zoom', 4, 4, dict(G=(960, 520, 1.1))), fin=punch(3744, .014)); shot(3792, 'pn_low', a=48, fin=punch(3792, .014)); shot(3840, 'pn_crane', a=0, tr=('whip', 4, 3, dict(G=(-1., 0., 0, 0))), fin=punch(3840, .012)); shot(3888, 'pn_duo', a=48, fin=punch(3888, .014)); shot(3912, 'pn_djc', a=48, fin=punch(3912, .014)); shot(3936, 'pn_back', a=0, fin=punch(3936, .012))
 # =============================================================== bridge: weightless
 shot(4032, 'dream_orbit', a=0, tr=('fade', 14, 8), fin=dict(SC=1.012)); shot(4152, 'dream_close', a=0, tr=('fade', 6, 6), fin=dict(SC=1.012)); shot(4224, 'wh_ride', a=0, tr=('fade', 6, 6), fin=dict(SC=1.012)); shot(4320, 'throw', a=0, tr=('fade', 7, 7), fin=dict(SC=1.012))
-O += [(4032, 4152, lambda c: echo(c.B(), 'dream_orbit', c.sf, c.fin, sun=True, gaps=(24, 16, 8), al=.55 * ez((c.f - 4040) / 20.)))]
+O += [(4032, 4158, lambda c: echo(c.B(), 'dream_orbit', c.cut.sfo('dream_orbit', c.f), c.fin, sun=True, gaps=(24, 16, 8), al=.55 * ez((c.f - 4040) / 20.) * (1 - ez((c.f - 4146 + .5) / 12.))))]
 @over(4322, 4380)
 def c6(c): cap(c.L(), '5:58 AM', 78, 168, c.f - 4326, 50, 44, 'gold', 8); cap(c.L(), 'TIME TO GIVE IT BACK.', 78, 244, c.f - 4332, 44, 36, 'cream', 9)
 # =============================================================== final: the new day
