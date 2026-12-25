@@ -82,7 +82,7 @@ def ledge(cam):
     return make
 def seaopen(E, A):
     """first picture: water, and the sun waiting on the line"""
-    S = Scene(E, A, hero=False, town=False, sunC=(0, -430, 20), sunR=62, key=4.6, amb=1., rays=.7, flare=.75, flareL=760., mis=1.6, haze=.1); S.add(clouds(9, (-330, -640, 52), (330, -520, 118), 8, ('#ff9a62', '#f0785a', '#d8586a', '#ffb878'), 1.3), idx=300, cast=False); Bd = S.prop(BirdGeo(9, (30, -150, 26), (40, 16, 7), 8), 241)
+    S = Scene(E, A, hero=False, town=False, sunC=(0, -430, 20), sunR=62, key=4.6, amb=1., rays=.7, flare=.75, flareL=760., mis=1.6, haze=.1); S.add(clouds(9, (-330, -640, 52), (330, -520, 118), 8, ('#ff9a62', '#f0785a', '#d8586a', '#ffb878'), 1.3), idx=300, cast=False); Bd = S.prop(BirdGeo(9, (30, -150, 26), (40, 16, 7), 8), 241); S.sea = SeaGeo(near=14.)          # no land here: the water has to reach in front of the camera
     def fr(t): u = t / 96.; k = A.kick(t); S.beat(t, burst=.04 * k, spin=t * .004, amp=.8); light(S, C=(0, -430, 14 + 12 * u)); Bd.set(t); S.camera((0, -6 - 16 * u, 1.05 + .9 * u), (0, -430, 16 + 10 * u), 34, 0)
     return S, fr
 def arrive(E, A):
